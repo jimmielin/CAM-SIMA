@@ -877,6 +877,10 @@ def get_dimension_info(hvar):
         # This case will be handled separately.
         legal_dims = True
     elif has_indexed_dim:
+        # A special case where the only extra dimension is a fixed-size,
+        # non-vertical dimension: the variable is read from numbered
+        # per-slice file variables, <base_var_name><N>.
+        # This case will be handled separately.
         legal_dims = True
     elif (ldims > 3) or ((ldims > 1) and (not levnm)):
         # The regular case where the second dimension must be vertical,
