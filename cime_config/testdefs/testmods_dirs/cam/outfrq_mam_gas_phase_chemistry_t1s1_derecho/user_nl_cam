@@ -11,8 +11,8 @@
 ! reads the frame of the step that follows, so a five-step run on a
 ! five-frame tape stops with an end-of-tape read after the last check.
 ! ---------------------------------------------------------------------------
-ncdata       = '/glade/campaign/cesm/community/amwg/sima_baselines/cam_sima_test_snapshots/cam6_4_213_ne3pg3_fchist_trop_strat_mam5_t1s1_chem_timestep_tend_snapshot_derecho_gnu_before_c20261021.nc'
-ncdata_check = '/glade/campaign/cesm/community/amwg/sima_baselines/cam_sima_test_snapshots/cam6_4_213_ne3pg3_fchist_trop_strat_mam5_t1s1_chem_timestep_tend_snapshot_derecho_gnu_after_c20261021.nc'
+ncdata       = '/glade/campaign/cesm/amwg/soft_eng/sima_baselines/cam_sima_test_snapshots/cam6_4_213_ne3pg3_fchist_trop_strat_mam5_t1s1_chem_timestep_tend_snapshot_derecho_gnu_before_c20261021.nc'
+ncdata_check = '/glade/campaign/cesm/amwg/soft_eng/sima_baselines/cam_sima_test_snapshots/cam6_4_213_ne3pg3_fchist_trop_strat_mam5_t1s1_chem_timestep_tend_snapshot_derecho_gnu_after_c20261021.nc'
 
 ! FCHIST (cam6) vertical grid
 pver = 32
