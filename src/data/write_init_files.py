@@ -1417,7 +1417,10 @@ def write_phys_check_subroutine(outfile, host_dict, host_vars, host_imports,
             call_str += "min_difference, min_relative_value, is_first, diff_found)"
         else:
             # For check field, don't endrun
-            call_str = f"! do nothing - '{var_locname}' can't be checked against a file because {reason}"
+            # diff_found must still be set: the shared "if (diff_found)"
+            # after the select-case reads it for every variable, and it is
+            # otherwise uninitialized when a non-checkable variable comes first.
+            call_str = f"diff_found = .false. ! '{var_locname}' can't be checked against a file because {reason}"
         # end if
         # Add string to dictionary:
         call_string_dict[call_string_key] = call_str
