@@ -872,12 +872,16 @@ def get_dimension_info(hvar):
         suff = "; "
     # end if
 
-    if has_constituent_dim:
+    if has_constituent_dim and hvar.has_horizontal_dimension():
         # A special case where any dimensions include number_of_ccpp_constituents,
         # in this case the variable needs to be suffixed by an underscore plus the constituent name
         # and read and reassembled separately into host model constituent indices
         # based on constituent name.
         # This case will be handled separately.
+        # A constituent-dimensioned variable without a horizontal dimension
+        # (e.g. an integer per-constituent metadata table) is not a gridded
+        # field and cannot be read from or checked against a file; it keeps
+        # the no-horizontal-dimension failure recorded above.
         legal_dims = True
     elif has_indexed_dim:
         # A special case where the only extra dimension is a fixed-size,
