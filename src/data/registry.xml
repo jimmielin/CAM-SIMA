@@ -1966,8 +1966,15 @@
       <long_name>apply the aqueous sulfur chemistry (setsox) update to the aerosol/gas state; .false. only when the chemistry package does its own in-cloud sulfur oxidation (e.g. GEOS-Chem), to avoid double counting</long_name>
       <initial_value>.true.</initial_value>
     </variable>
+    <variable local_name="chem_vmr_slot_kind"
+              standard_name="chemistry_molar_mixing_ratio_role_of_ccpp_constituents"
+              units="1" type="integer" allocatable="allocatable">
+      <long_name>role of each CCPP constituent in the chemistry-aerosol molar mixing ratio workspace: 0 = not a member, 1 = solved (prognostic, packed/unpacked), 2 = invariant (prescribed, read-only); marked by constituent provider init phases and validated by chem_vmr_metadata</long_name>
+      <dimensions>number_of_ccpp_constituents</dimensions>
+      <initial_value>0</initial_value>
+    </variable>
     <variable local_name="mam_setsox_vmr_tend"
-              standard_name="tendency_of_molar_mixing_ratio_of_mam_microphysics_constituents_due_to_aqueous_sulfur_chemistry"
+              standard_name="tendency_of_molar_mixing_ratio_of_chemistry_aerosol_constituents_due_to_aqueous_sulfur_chemistry"
               units="none" type="real" kind="kind_phys"
               allocatable="allocatable">
       <long_name>constituent molar mixing ratio tendencies from aqueous sulfur chemistry (setsox), the continuous-growth "other" tendency for modal aerosol renaming</long_name>
@@ -1976,7 +1983,7 @@
       <ic_file_input_names>mam_setsox_vmr_tend</ic_file_input_names>
     </variable>
     <variable local_name="mam_vmr"
-              standard_name="molar_mixing_ratio_of_mam_microphysics_constituents"
+              standard_name="molar_mixing_ratio_of_chemistry_aerosol_constituents"
               units="none" type="real" kind="kind_phys"
               allocatable="allocatable">
       <long_name>constituent molar mixing ratios, the working array of the MAM microphysics (gas-aerosol exchange) cluster</long_name>
@@ -1993,7 +2000,7 @@
          observe-only scheme copies mam_vmr into them at the matching SDF
          position, and ncdata_check compares). -->
     <variable local_name="mam_vmr_presetsox"
-              standard_name="molar_mixing_ratio_of_mam_microphysics_constituents_before_aqueous_sulfur_chemistry"
+              standard_name="molar_mixing_ratio_of_chemistry_aerosol_constituents_before_aqueous_sulfur_chemistry"
               units="none" type="real" kind="kind_phys"
               allocatable="allocatable">
       <long_name>constituent molar mixing ratios before aqueous sulfur chemistry (the P-1 capture, immediately after qqcw2vmr = setsox entry); standalone-setsox input via mam_vmr_inject_presetsox</long_name>
@@ -2002,7 +2009,7 @@
       <ic_file_input_names>aerochem_vmr_presetsox</ic_file_input_names>
     </variable>
     <variable local_name="mam_vmr_postnewnuc"
-              standard_name="molar_mixing_ratio_of_mam_microphysics_constituents_after_new_particle_nucleation"
+              standard_name="molar_mixing_ratio_of_chemistry_aerosol_constituents_after_new_particle_nucleation"
               units="none" type="real" kind="kind_phys"
               allocatable="allocatable">
       <long_name>constituent molar mixing ratios after new-particle nucleation (= coagulation entry); standalone-coag input and post-newnuc validation checkpoint</long_name>
@@ -2011,7 +2018,7 @@
       <ic_file_input_names>aerochem_vmr_postnewnuc</ic_file_input_names>
     </variable>
     <variable local_name="mam_vmr_postcoag"
-              standard_name="molar_mixing_ratio_of_mam_microphysics_constituents_after_coagulation"
+              standard_name="molar_mixing_ratio_of_chemistry_aerosol_constituents_after_coagulation"
               units="none" type="real" kind="kind_phys"
               allocatable="allocatable">
       <long_name>constituent molar mixing ratios after coagulation (= cluster exit, pre NH3 conservation); post-coag validation checkpoint and the assembled suite's final vmr-space comparison point</long_name>
@@ -2020,7 +2027,7 @@
       <ic_file_input_names>aerochem_vmr_postcoag</ic_file_input_names>
     </variable>
     <variable local_name="mam_vmr_entry"
-              standard_name="molar_mixing_ratio_of_mam_microphysics_constituents_at_cluster_entry"
+              standard_name="molar_mixing_ratio_of_chemistry_aerosol_constituents_at_cluster_entry"
               units="none" type="real" kind="kind_phys"
               allocatable="allocatable">
       <long_name>constituent molar mixing ratios at microphysics-cluster entry, saved by chem_vmr_checkpoint_entry; newnuc/coag update the working vmr directly, so the cluster's total constituent tendency is unpacked as (vmr - mam_vmr_entry)/deltat. Computed in-suite, never read from a snapshot.</long_name>
