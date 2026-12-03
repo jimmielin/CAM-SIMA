@@ -9,6 +9,7 @@ pver = 32
 
 debug_output = 1
 ncdata_check_err = .true.
+min_difference = 2e-15
 
 convproc_do_aer = .false.
 
