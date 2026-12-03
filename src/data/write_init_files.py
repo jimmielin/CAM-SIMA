@@ -875,6 +875,10 @@ def get_dimension_info(hvar):
         # and read and reassembled separately into host model constituent indices
         # based on constituent name.
         # This case will be handled separately.
+        # A constituent-dimensioned variable without a horizontal dimension
+        # (e.g. an integer per-constituent metadata table) is not a gridded
+        # field and cannot be read from or checked against a file; it keeps
+        # the no-horizontal-dimension failure recorded above.
         legal_dims = True
     elif has_indexed_dim:
         # A special case where the only extra dimension is a fixed-size,
