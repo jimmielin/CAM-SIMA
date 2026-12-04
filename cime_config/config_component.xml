@@ -147,6 +147,9 @@
       Empty means no gas-phase chemistry mechanism; the physics suite must list a
       chem_mechanism_NAME scheme for any non-empty value.
       No compset selects a mechanism until its chemistry schemes are in the suite.
+    </desc>
+  </entry>
+
   <entry id="CAM_SIM_TYPE">
     <type>char</type>
     <valid_values></valid_values>
