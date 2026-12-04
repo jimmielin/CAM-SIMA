@@ -136,3 +136,10 @@ hist_add_inst_fields;h1: H2O2_CHMP,H2O2_CHML,SO2_CHMP,SO2_CHML,H2SO4_CHMP,H2SO4_
 hist_add_inst_fields;h1: DMS_CHMP,DMS_CHML,SOAG_CHMP,SOAG_CHML
 ! external forcing after the division by M (chem_extfrc), same names as CAM's <spc>_XFRC
 hist_add_inst_fields;h1: H2O_XFRC,SO2_XFRC,so4_a1_XFRC,so4_a2_XFRC,num_a1_XFRC,num_a2_XFRC
+
+! The sim_type=historical default for flbc_list requests the greenhouse-gas
+! lower-boundary fill (CO2/CH4/N2O/CFC11eq/CFC12), applied by
+! prescribe_radiative_gas_concentrations, which this suite does not list.
+! None of those species is a trop_mam4 mechanism member and the gate passes
+! strict without them (their effect rides the snapshot tapes).
+flbc_list = ''
