@@ -107,7 +107,8 @@ def chem_mechanism_check(pg_atm, scheme_names):
         return
     # End if
 
-    chem_mech = pg_atm.data["chem_mechanism_nl"]["chem_mechanism"]["values"]
+    # "values" is None when the group exists but no value resolved
+    chem_mech = pg_atm.data["chem_mechanism_nl"]["chem_mechanism"]["values"] or ""
     chem_mech = chem_mech.strip().strip("'\"").strip()
 
     if chem_mech and f"chem_mechanism_{chem_mech}" not in scheme_names:
