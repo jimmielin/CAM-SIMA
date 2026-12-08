@@ -812,6 +812,8 @@ class CamConfigTestRoutine(unittest.TestCase):
                                                'namelist_definition_physconst.xml')
         xml_fil_list['namelist_definition_ref_pres.xml'] = os.path.join(data_path,
                                                'namelist_definition_ref_pres.xml')
+        xml_fil_list['namelist_definition_drv_flds.xml'] = os.path.join(data_path,
+                                               'namelist_definition_drv_flds.xml')
         xml_fil_list['namelist_definition_atm_stream_ndep.xml'] = os.path.join(cpl_path,
                                                'namelist_definition_atm_stream_ndep.xml')
 
