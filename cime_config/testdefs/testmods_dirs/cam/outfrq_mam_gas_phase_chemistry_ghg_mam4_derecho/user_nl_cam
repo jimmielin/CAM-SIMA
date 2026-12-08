@@ -7,19 +7,17 @@
 ! chem_timestep_tend (gas_wetdep_method OFF, ZEN_ANGLE and the oxidant file
 ! vmr added to the tapes), ne3pg3 L58, start 1979-01-01 00:00, dtime 1800,
 ! CAM's variable_year orbit mirrored through user_nl_cpl. Every file and
-! value below mirrors the capture recipe's atm_in (verify_tools
-! cam_snapshot_tool/chem_gate/, entry chem_ghg_mam4): predicted by a local
-! build-namelist dry run 2026-12-08, to be reconciled with the as-run atm_in
-! when the capture lands. Frame k of the tapes is CAM nstep k; SIMA reads
-! frame get_nstep(), so with the same start date the calendar lines up for
-! nstep >= 1.
+! value below mirrors the cam6_4_225 capture's as-run atm_in (verify_tools
+! cam_snapshot_tool/chem_gate/atm_in_ghg_mam4_capture.txt, manifest entry
+! chem_ghg_mam4, captured 2026-12-08). Frame k of the tapes is CAM nstep k;
+! SIMA reads frame get_nstep(), so with the same start date the calendar
+! lines up for nstep >= 1.
 ! The test runs four steps: after the last step the null dycore reads the
 ! frame of the step that follows, so a five-step run on a five-frame tape
 ! stops with an end-of-tape read after the last check.
 ! ---------------------------------------------------------------------------
-! CAPTURE PENDING: replace <tag> and <date> once the pair is harvested.
-ncdata       = '/glade/campaign/cesm/amwg/soft_eng/sima_baselines/cam_sima_test_snapshots/<tag>_ne3pg3_fhistc_ltso_ghg_mam4_chem_timestep_tend_snapshot_derecho_gnu_before_c<date>.nc'
-ncdata_check = '/glade/campaign/cesm/amwg/soft_eng/sima_baselines/cam_sima_test_snapshots/<tag>_ne3pg3_fhistc_ltso_ghg_mam4_chem_timestep_tend_snapshot_derecho_gnu_after_c<date>.nc'
+ncdata       = '/glade/campaign/cesm/amwg/soft_eng/sima_baselines/cam_sima_test_snapshots/cam6_4_225_ne3pg3_fhistc_ltso_ghg_mam4_chem_timestep_tend_snapshot_derecho_gnu_before_c20261208.nc'
+ncdata_check = '/glade/campaign/cesm/amwg/soft_eng/sima_baselines/cam_sima_test_snapshots/cam6_4_225_ne3pg3_fhistc_ltso_ghg_mam4_chem_timestep_tend_snapshot_derecho_gnu_after_c20261208.nc'
 
 ! FHISTC_LTso (cam7 low top) vertical grid
 pver = 58
