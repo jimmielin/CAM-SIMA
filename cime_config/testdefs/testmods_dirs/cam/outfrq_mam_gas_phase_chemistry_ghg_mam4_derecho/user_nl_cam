@@ -22,15 +22,42 @@ ncdata_check = '/glade/campaign/cesm/amwg/soft_eng/sima_baselines/cam_sima_test_
 ! FHISTC_LTso (cam7 low top) vertical grid
 pver = 58
 
-! Tolerance: start at the trop_mam4 strict value. The ghg additions hold at
-! the same class offline (zonal boundary reader worst 7e-16 against an
-! independent reference; the lower-boundary global mean is the gate-validated
-! flbc path). Expect the aircraft + anthro-ene external forcing floors of
-! the other two chem gates (CAM interpolates those altitude-based files with
-! dycore interface heights the tape does not carry); document the excluded
-! rows with measured floors after the first gate run.
+! Tolerance: the trop_mam4 strict value.
 ncdata_check_err = .true.
 min_difference = 5.0e-15
+
+! Rows excluded with their documented floors (floor-measurement run of
+! 2026-12-08, maxima over the four steps; relative for values at or above
+! min_relative_value 1e-5, absolute below).
+! Offline comparison of the extras tape against the SIMA h1 at nstep 1:
+! every thermal and user rate constant, the four prescribed ghg loss rates,
+! the Lyman-alpha daylight-gated H2O rate (GHG_*_R) and the H2O/bc_a1/pom
+! external forcings are bitwise; the ONLY differing inputs are the five
+! altitude-based forcing files (aircraft bc_a4/num_a4/SO2 including their
+! surface landing-takeoff cells, anthro-ene and contvolcano num_a1/so4_a1),
+! which CAM interpolates at timestep init with dycore interface heights the
+! tape does not carry (about 4500 aircraft cells and 480 anthro-ene cells
+! at this L58 grid). Every excluded row below traces to that gap:
+!  - num_a4 0.95 (an aircraft cruise cell), num_a1 7.0e-3, num_a2 9.4e-4
+!    (relative; direct forcing), num_a3 1.7e-7, num_c1 3.4e-5, num_c2
+!    2.5e-5 (the aerosol cluster carrying it into coarse/cloud-borne modes)
+!  - so4_a1 7.4e-13, so4_a2 5.2e-15 (an anthro-ene cell, absolute)
+!  - so2 8.8e-9, h2so4 7.2e-12, h2o2 5.9e-11, soag 8.8e-11 (absolute; the
+!    sulfur/SOA chain of the forcing-perturbed cells, maxima at the
+!    aircraft LTO surface cells)
+!  - dms 2.2e-13 and water vapor 5.3e-13 (absolute): neither has a forcing
+!    entry and their rates are bitwise, so these are the implicit solver
+!    iterating differently in the forcing-perturbed cells (the same
+!    cascade as the T1S1 gate's excluded co2 row)
+!  - o3 0.10 relative at a static 28188 cells: the registry maps the O3
+!    constituent to the tape's prescribed-ozone product while SIMA's O3 is
+!    the prescribed oxidant (tracer_cnst) - two datasets, not a check of
+!    the port (same row as the trop_mam4 gate).
+! The five ghg gases (CH4, N2O, CFC11, CFC12, CO2) never appear: the
+! reader, rate fill and bottom-two-level pin are bitwise.
+ncdata_check_exclude = 'o3', 'num_a1', 'num_a2', 'num_a3', 'num_a4', 'num_c1',
+         'num_c2', 'so4_a1', 'so4_a2', 'so2', 'h2so4', 'h2o2', 'dms', 'soag',
+         'water_vapor_mixing_ratio_wrt_moist_air_and_condensed_water'
 
 ! mechanism selection (all three packages are in the suite)
 chem_mechanism = 'ghg_mam4'
