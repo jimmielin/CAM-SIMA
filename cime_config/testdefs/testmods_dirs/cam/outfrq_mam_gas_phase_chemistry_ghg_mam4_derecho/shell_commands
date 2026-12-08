@@ -4,3 +4,8 @@
 # historical (solar_data_ymd = 0 with SERIAL irradiance); FPHYStest is not a
 # HIST_ compset, so CAM_SIM_TYPE does not derive it from the compset name.
 ./xmlchange CAM_SIM_TYPE=historical
+# The chem_mechanism namelist XML attribute likewise comes from this CIME
+# variable, not from the user_nl chem_mechanism entry; without it the
+# mechanism-guarded defaults (bndtvg, h2orates, the HALONS entry of
+# prescribed_oxidants_specifier) resolve as if no chemistry were configured.
+./xmlchange CAM_CHEM_MECHANISM=ghg_mam4
