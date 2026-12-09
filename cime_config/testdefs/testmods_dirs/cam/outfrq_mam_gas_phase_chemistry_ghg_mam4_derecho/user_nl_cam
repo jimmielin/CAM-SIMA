@@ -55,9 +55,25 @@ min_difference = 5.0e-15
 !    the port (same row as the trop_mam4 gate).
 ! The five ghg gases (CH4, N2O, CFC11, CFC12, CO2) never appear: the
 ! reader, rate fill and bottom-two-level pin are bitwise.
+!  - cfc11star (max 2.9e-11 absolute, ~0.5% of the CFC11-scale mmr, in the
+!    convectively active ~60% of cells): a timing artifact of the snapshot
+!    bracket, not a float question. CAM refreshes CFC11STAR in
+!    chem_timestep_init from START-of-timestep constituents; the tape's
+!    pbuf_CFC11STAR carries those values, while the suite recomputes the
+!    surrogate (CFC11 + the HALONS oxidant-file climatology, rf-weighted)
+!    from the bracket-entry, post-convective-transport, CFC11 the tape
+!    provides. The per-column CFC11eq surface pin spreads the CFC11
+!    convective tendency over the whole column. Validated offline
+!    (2026-12-08 run, nstep 1): the bottom level agrees with the tape to
+!    4.1e-25 (2 ulp, the scale's divide-multiply round trip; both sides
+!    pin it to vmr2mmr*CFC11eq, SIMA's to 2.1e-25), the per-column
+!    CFC11STAR/CFC11STAR0 ratio is uniform to 1 ulp (the single multiply),
+!    and the interior maximum reproduces the check's 2.9e-11. The
+!    surrogate feeds only radiation, outside this suite.
 ncdata_check_exclude = 'o3', 'num_a1', 'num_a2', 'num_a3', 'num_a4', 'num_c1',
          'num_c2', 'so4_a1', 'so4_a2', 'so2', 'h2so4', 'h2o2', 'dms', 'soag',
-         'water_vapor_mixing_ratio_wrt_moist_air_and_condensed_water'
+         'water_vapor_mixing_ratio_wrt_moist_air_and_condensed_water',
+         'cfc11star'
 
 ! mechanism selection (all three packages are in the suite)
 chem_mechanism = 'ghg_mam4'
@@ -104,15 +120,15 @@ ext_frc_specifier = 'bc_a4 -> /glade/campaign/cesm/cesmdata/inputdata/atm/cam/ch
          'so4_a1 -> /glade/campaign/cesm/cesmdata/inputdata/atm/cam/chem/emis/CMIP6_emissions_1750_2015/emissions-cmip6_so4_a1_contvolcano_vertical_850-5000_0.9x1.25_c20170724.nc',
          'so4_a2 -> /glade/campaign/cesm/cesmdata/inputdata/atm/cam/chem/emis/CMIP6_emissions_1750_2015/emissions-cmip6_so4_a2_contvolcano_vertical_850-5000_0.9x1.25_c20170724.nc'
 
-! fixed lower boundary mixing ratios: CAM's chem_surfvals_nl file and type,
-! with CFC11eq DROPPED from the list. CAM's hist_cam_lt default carries both
-! CFC11 and CFC11eq; with CFC11 present the file claims it directly, the
-! CFC11eq global-mean path is dormant in CAM too (flbc_gmean_vmr prefers
-! CFC11, and cfc11star - CFC11eq's only other consumer - is not in this
-! suite), and SIMA's lower boundary provider rejects entries no scheme
-! claims. chem_ghg_lower_bc pins all four ghg gases by the copy-up path.
+! fixed lower boundary mixing ratios: CAM's chem_surfvals_nl file, list and
+! type verbatim (the hist_cam_lt 6-entry default). CFC11eq is claimed by
+! chem_cfc11star (the eq-scaling of the CFC11STAR radiation surrogate, as
+! CAM's capture ran it); CFC11 itself is claimed directly by
+! chem_fixed_lower_bc, so the CFC11eq global-mean path stays dormant as in
+! CAM (flbc_gmean_vmr prefers CFC11). chem_ghg_lower_bc pins all four ghg
+! gases by the copy-up path.
 flbc_file = '/glade/campaign/cesm/cesmdata/inputdata/atm/waccm/lb/CMIP7/LBC_17500116-20221216_CMIP7_0p5degLat_OCSupdate_c250523.nc'
-flbc_list = 'CO2', 'CH4', 'N2O', 'CFC11', 'CFC12'
+flbc_list = 'CO2', 'CH4', 'N2O', 'CFC11', 'CFC12', 'CFC11eq'
 flbc_type = 'SERIAL'
 
 ! Henry's law data for setsox (CAM drv_flds_in dep_data_file)
@@ -170,3 +186,8 @@ hist_add_inst_fields;h1: DMS_CHMP,DMS_CHML,SOAG_CHMP,SOAG_CHML,SOAE_CHMP,SOAE_CH
 ! CAM's <spc>_XFRC; the four file-less species are zero on both sides
 hist_add_inst_fields;h1: bc_a1_XFRC,bc_a4_XFRC,H2O_XFRC,num_a1_XFRC,num_a2_XFRC,num_a4_XFRC
 hist_add_inst_fields;h1: pom_a1_XFRC,pom_a4_XFRC,SO2_XFRC,so4_a1_XFRC,so4_a2_XFRC
+! CFC11STAR surrogate (chem_cfc11star): offline check against the snapshot
+! tapes' pbuf_CFC11STAR (CAM refreshes it in chem_timestep_init, so the
+! before tape carries the step's value); CFC11STAR0/CFC11EQ_LBC document
+! the CFC11eq scaling
+hist_add_inst_fields;h1: CFC11STAR,CFC11STAR0,CFC11EQ_LBC
