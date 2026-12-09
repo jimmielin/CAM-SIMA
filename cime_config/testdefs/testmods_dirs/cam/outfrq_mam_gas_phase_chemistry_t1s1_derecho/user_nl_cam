@@ -1,18 +1,21 @@
 ! ---------------------------------------------------------------------------
 ! chem_proc gas-phase chemistry gate, T1S1 (suite mam_gas_phase_chemistry,
 ! chem_mechanism trop_strat_mam5_t1s1: 230 species, 542 reactions, MAM5 with
-! the prognostic stratospheric sulfate). FPHYStest from the CAM cam6_4_213
+! the prognostic stratospheric sulfate). FPHYStest from the CAM cam6_4_225
 ! FCHIST capture bracketing chem_timestep_tend (gas_wetdep_method OFF,
-! lght_no_prd_factor 0, ZEN_ANGLE added), ne3pg3 L32, start 1979-01-01 00:00,
-! dtime 1800. Every file and value below mirrors that run's atm_in /
-! drv_flds_in. Frame k of the tapes is CAM nstep k; SIMA reads frame
-! get_nstep(), so with the same start date the calendar lines up for
-! nstep >= 1. The test runs four steps: after the last step the null dycore
-! reads the frame of the step that follows, so a five-step run on a
-! five-frame tape stops with an end-of-tape read after the last check.
+! lightning NO ACTIVE at the stock lght_no_prd_factor 1.0, ZEN_ANGLE added),
+! ne3pg3 L32, start 1979-01-01 00:00, dtime 1800. Every file and value below
+! mirrors that run's atm_in / drv_flds_in. The suite runs lightning_nox from
+! the snapshot CLDTOP/CLDBOT/LANDFRAC/OCNFRAC inputs; its NO production
+! reaches the solver through chem_extfrc, as CAM's mo_setext. Frame k of the
+! tapes is CAM nstep k; SIMA reads frame get_nstep(), so with the same start
+! date the calendar lines up for nstep >= 1. The test runs four steps: after
+! the last step the null dycore reads the frame of the step that follows, so
+! a five-step run on a five-frame tape stops with an end-of-tape read after
+! the last check.
 ! ---------------------------------------------------------------------------
-ncdata       = '/glade/campaign/cesm/amwg/soft_eng/sima_baselines/cam_sima_test_snapshots/cam6_4_213_ne3pg3_fchist_trop_strat_mam5_t1s1_chem_timestep_tend_snapshot_derecho_gnu_before_c20261021.nc'
-ncdata_check = '/glade/campaign/cesm/amwg/soft_eng/sima_baselines/cam_sima_test_snapshots/cam6_4_213_ne3pg3_fchist_trop_strat_mam5_t1s1_chem_timestep_tend_snapshot_derecho_gnu_after_c20261021.nc'
+ncdata       = '/glade/campaign/cesm/amwg/soft_eng/sima_baselines/cam_sima_test_snapshots/cam6_4_225_ne3pg3_fchist_trop_strat_mam5_t1s1_chem_timestep_tend_snapshot_derecho_gnu_before_c20261208.nc'
+ncdata_check = '/glade/campaign/cesm/amwg/soft_eng/sima_baselines/cam_sima_test_snapshots/cam6_4_225_ne3pg3_fchist_trop_strat_mam5_t1s1_chem_timestep_tend_snapshot_derecho_gnu_after_c20261208.nc'
 
 ! FCHIST (cam6) vertical grid
 pver = 32
@@ -51,9 +54,18 @@ min_difference = 1.0e-14
 ! rate and every solver production and loss term is bitwise; the NH3 to NH4
 ! bookkeeping and the setsox tendency baseline of the aerosol cluster match
 ! CAM (runs 13 and 16 of the gate).
+!  - cfc11star: a timing artifact of the snapshot bracket. CAM refreshes
+!    CFC11STAR in chem_timestep_init from START-of-timestep constituents
+!    (the tape's pbuf_CFC11STAR), while the suite recomputes the surrogate
+!    from the bracket-entry (post-convective-transport) constituents.
+!    No CFC11eq in this flbc_list, so the surrogate is the unscaled
+!    rf-weighted halogen sum: validated offline by recomputing it from the
+!    tape's cnst_* halogens against the SIMA h1 CFC11STAR. It feeds only
+!    radiation, outside this suite.
 ncdata_check_exclude = 'num_a4', 'num_a1', 'num_a2', 'num_a5', 'num_c1', 'num_c2',
          'num_c5', 'so4_a1', 'soa5_a1', 'soag4', 'co2',
-         'water_vapor_mixing_ratio_wrt_moist_air_and_condensed_water'
+         'water_vapor_mixing_ratio_wrt_moist_air_and_condensed_water',
+         'cfc11star'
 
 ! mechanism selection (both packages are in the suite)
 chem_mechanism = 'trop_strat_mam5_t1s1'
@@ -148,9 +160,17 @@ hist_add_inst_fields;h1: usr_HONITR_aer,usr_ISOPNITA_aer,usr_ISOPNITB_aer,usr_N2
 hist_add_inst_fields;h1: usr_NH4_strat_tau,usr_NO2_aer,usr_NO3_aer,usr_NTERPOOH_aer,usr_ONITR_aer,usr_TERPNIT_aer,usr_GLYOXAL_aer
 hist_add_inst_fields;h1: het1,het2,het3,het4,het5,het6,het7,het8,het9,het10,het11,het12,het13,het14,het15,het16,het17
 hist_add_inst_fields;h1: O_O3,O1D_H2O,CLO_O,BRO_O,NO2_O,CLO_CLOa,OH_O3,HO2_O3
-! external forcing after the division by M (chem_extfrc), same names as CAM's <spc>_XFRC
+! external forcing after the division by M (chem_extfrc), same names as CAM's <spc>_XFRC;
+! NO_Lightning is the pre-division lightning NO source folded in by
+! chem_extfrc, CAM's mo_setext name (XFRC fields exist only for file-forced
+! species in both codes, and NO is lightning-only here)
 hist_add_inst_fields;h1: num_a4_XFRC,pom_a4_XFRC,bc_a4_XFRC,SVOC_XFRC,SO2_XFRC,NO2_XFRC,CO_XFRC
-hist_add_inst_fields;h1: num_a1_XFRC,num_a2_XFRC,so4_a1_XFRC,so4_a2_XFRC,H2O_XFRC
+hist_add_inst_fields;h1: num_a1_XFRC,num_a2_XFRC,so4_a1_XFRC,so4_a2_XFRC,H2O_XFRC,NO_Lightning
+! lightning flash rates and NO production (lightning_nox_diagnostics), same names as CAM's mo_lightning
+hist_add_inst_fields;h1: FLASHFRQ,FLASHENGY,CGIC,CLDHGT,DCHGZONE,LGHTNG_CLD2GRND,LNO_PROD,LNO_COL_PROD
+! CFC11STAR surrogate (chem_cfc11star, unscaled: no CFC11eq here) for the
+! offline recomputation check against the tape's halogen constituents
+hist_add_inst_fields;h1: CFC11STAR
 ! production and loss (chem_prod_loss_diagnostics)
 hist_add_inst_fields;h1: O3_CHMP,O3S_CHMP,NO_CHMP,NO2_CHMP,HNO3_CHMP,N2O5_CHMP,CH4_CHMP,CO_CHMP,OH_CHMP,HO2_CHMP
 hist_add_inst_fields;h1: CLO_CHMP,HCL_CHMP,CLONO2_CHMP,BRO_CHMP,HOBR_CHMP,H2O_CHMP,SO2_CHMP,H2SO4_CHMP,DMS_CHMP,SOAG0_CHMP
