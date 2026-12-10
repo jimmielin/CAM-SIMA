@@ -138,13 +138,15 @@
     <type>char</type>
     <valid_values></valid_values>
     <default_value></default_value>
-    <group>run_component_cam</group>
-    <file>env_run.xml</file>
+    <group>build_component_cam</group>
+    <file>env_build.xml</file>
     <desc>
-      Gas-phase chemistry mechanism name (lower case, e.g. trop_mam4), used as the
-      chem_mechanism namelist default and XML attribute. Empty selects no gas-phase
-      mechanism; non-empty values require a matching chem_mechanism_NAME scheme in
-      the physics suite.
+      Gas-phase chemistry mechanism(s) to compile into the executable
+      (lower case, e.g. trop_mam4, a comma-separated list such as
+      trop_mam4,ghg_mam4, or 'all' to compile every mechanism package
+      under schemes/chemistry/mechanisms/). Empty or 'none' compiles no
+      gas-phase mechanisms. At run time, the chem_mechanism namelist
+      variable selects one of the compiled-in mechanisms (or '' for none).
     </desc>
   </entry>
 

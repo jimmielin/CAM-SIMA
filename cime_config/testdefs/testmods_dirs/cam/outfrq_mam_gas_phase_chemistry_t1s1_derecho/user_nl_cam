@@ -23,7 +23,7 @@ ncdata_check_exclude = 'num_a4', 'num_a1', 'num_a2', 'num_a5', 'num_c1', 'num_c2
          'water_vapor_mixing_ratio_wrt_moist_air_and_condensed_water',
          'cfc11star'
 
-! mechanism selection (both packages are in the suite)
+! mechanism selection (all mechanisms compiled via CAM_CHEM_MECHANISM=all)
 chem_mechanism = 'trop_strat_mam5_t1s1'
 
 ! no prescribed oxidants: O3, OH, NO3 and HO2 are solution species of T1S1
