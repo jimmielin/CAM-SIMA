@@ -1,6 +1,6 @@
 ./xmlchange CAM_CONFIG_OPTS="--dyn none --physics-suites mam_gas_phase_chemistry"
+# Compile all mechanisms so the chemistry FPHYStest cases share one build configuration
+./xmlchange CAM_CHEM_MECHANISM=all
 ./xmlchange RUN_STARTDATE=1979-01-01
 # Resolve historical namelist defaults (e.g. solar_data_ymd=0 for SERIAL irradiance)
 ./xmlchange CAM_SIM_TYPE=historical
-# Resolve mechanism-guarded namelist defaults (bndtvg, h2orates, HALONS oxidant)
-./xmlchange CAM_CHEM_MECHANISM=ghg_mam4

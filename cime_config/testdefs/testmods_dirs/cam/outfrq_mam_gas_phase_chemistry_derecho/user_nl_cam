@@ -20,7 +20,7 @@ min_difference = 5.0e-15
 !   propagates through the aerosol microphysics cluster.
 ncdata_check_exclude = 'o3', 'num_a1', 'num_a2', 'num_a4', 'num_c1', 'num_c2', 'so4_a1'
 
-! mechanism selection (chem_mechanism_trop_mam4 is in the suite)
+! mechanism selection (all mechanisms compiled via CAM_CHEM_MECHANISM=all)
 chem_mechanism = 'trop_mam4'
 
 ! Prescribed oxidants (cycle_yr=0 required for non-cyclical type)

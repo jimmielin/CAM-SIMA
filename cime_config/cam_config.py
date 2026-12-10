@@ -184,7 +184,7 @@ class ConfigCAM:
         start_date = case.get_value("RUN_STARTDATE")        # Model simulation start date
         debug_case = case.get_value("DEBUG")                # Case debug flag
         sim_year = case.get_value("CAM_SIM_YEAR")           # Simulation (climatology) year
-        chem_mechanism = case.get_value("CAM_CHEM_MECHANISM") # Gas-phase chemistry mechanism
+        chem_mechanisms = case.get_value("CAM_CHEM_MECHANISM") # Compiled gas-phase chemistry mechanism(s)
         sim_type = case.get_value("CAM_SIM_TYPE")           # Simulation type (transient compsets)
 
         # Save case variables needed for code auto-generation:
@@ -293,18 +293,18 @@ class ConfigCAM:
                            sim_year, is_nml_attr=True)
 
         #----------------------------------------------------
-        # Set gas-phase chemistry mechanism (needed for namelist generation)
+        # Set compiled gas-phase chemistry mechanism(s)
         #----------------------------------------------------
 
         # CAM_CHEM_MECHANISM is empty for compsets without a
         # gas-phase chemistry mechanism, which CIME returns as None:
-        if chem_mechanism is None:
-            chem_mechanism = ""
+        if chem_mechanisms is None:
+            chem_mechanisms = ""
         # End if
 
-        self.create_config("chem_mechanism",
-                           "Gas-phase chemistry mechanism used for namelist defaults.",
-                           chem_mechanism, is_nml_attr=True)
+        self.create_config("chem_mechanisms",
+                           "Gas-phase chemistry mechanism(s) to compile into the executable.",
+                           chem_mechanisms)
         # Set simulation type (needed for namelist generation)
         #----------------------------------------------------
 
@@ -921,12 +921,19 @@ class ConfigCAM:
         #---------------------------------------------------------
         # Call SPIN (CCPP Framework) to generate glue code
         #---------------------------------------------------------
+        chem_mechanisms = self.get_value("chem_mechanisms")
         retvals = generate_physics_suites(build_cache, self.__cppdefs,
                                           self.__atm_name, phys_suites,
                                           self.__atm_root, self.__bldroot,
                                           reg_dir, reg_files, source_mods_dir,
-                                          self.__gpu_flag, force_ccpp)
-        phys_dirs, force_init, _, nml_fils, capgen_db, scheme_names = retvals
+                                          self.__gpu_flag, force_ccpp,
+                                          chem_mech_str=chem_mechanisms)
+        phys_dirs, force_init, _, nml_fils, capgen_db, scheme_names, compiled_mechs = retvals
+
+        # Add compiled chemistry mechanisms list to config object:
+        self.create_config("compiled_chem_mechanisms",
+                           "Gas-phase chemistry mechanisms compiled into this executable.",
+                           compiled_mechs, valid_list_type="str")
 
         # Add namelist definition files to dictionary:
         for nml_fil in nml_fils:
@@ -1049,6 +1056,60 @@ class ConfigCAM:
             emsg += f"in CAM_CONFIG_OPTS: '{self.get_value('physics_suites')}'"
             raise CamConfigValError(emsg)
         #End if
+
+    #++++++++++++++++++++++++
+
+    def ccpp_chem_mech_set(self, cam_nml_attr_dict, chem_mech_nl_pg_dict):
+
+        """
+        Resolve and validate the runtime gas-phase chemistry mechanism
+        against the mechanisms compiled via CAM_CHEM_MECHANISM
+        (mirroring ccpp_phys_set for physics_suites / physics_suite).
+
+        - If user_nl_cam explicitly sets chem_mechanism:
+            - '' (empty) selects no gas-phase chemistry (always valid).
+            - Non-empty must match one of compiled_chem_mechanisms.
+        - If user_nl_cam omits chem_mechanism ('UNSET'):
+            - 0 compiled mechanisms -> defaults to '' (no chemistry).
+            - 1 compiled mechanism  -> defaults to that mechanism.
+            - >1 compiled mechanisms -> error; user must choose explicitly
+              in user_nl_cam (including '' for no gas-phase chemistry).
+
+        Sets both the namelist value and the 'chem_mechanism' XML attribute
+        in cam_nml_attr_dict before namelist reduction so mechanism-guarded
+        defaults resolve from the active runtime mechanism.
+        """
+
+        compiled = self.get_value("compiled_chem_mechanisms")
+        raw_val = chem_mech_nl_pg_dict["chem_mechanism"]["values"]
+        raw_str = "UNSET" if raw_val is None else raw_val.strip()
+
+        if raw_str != "UNSET":
+            mech_val = raw_str.strip("'\"").strip()
+            if not mech_val:
+                resolved = ""
+            elif mech_val in compiled:
+                resolved = mech_val
+            else:
+                avail = ", ".join(compiled) if compiled else "none"
+                emsg  = f"chem_mechanism specified in user_nl_cam, '{mech_val}', is not compiled\n"
+                emsg += f"into this build (available: {avail}).\n"
+                emsg += f"Set CAM_CHEM_MECHANISM (env_build.xml) to include '{mech_val}' or 'all'."
+                raise CamConfigValError(emsg)
+        elif len(compiled) == 0:
+            resolved = ""
+        elif len(compiled) == 1:
+            resolved = compiled[0]
+        else:
+            avail = ", ".join(compiled)
+            emsg  = "No 'chem_mechanism' variable is present in user_nl_cam.\n"
+            emsg += "This is required because more than one chemistry mechanism is compiled\n"
+            emsg += f"via CAM_CHEM_MECHANISM: '{avail}'\n"
+            emsg += "(Specify chem_mechanism = '' for no gas-phase chemistry.)"
+            raise CamConfigValError(emsg)
+
+        chem_mech_nl_pg_dict["chem_mechanism"]["values"] = resolved
+        cam_nml_attr_dict["chem_mechanism"] = resolved
 
     #++++++++++++++++++++++++
 
