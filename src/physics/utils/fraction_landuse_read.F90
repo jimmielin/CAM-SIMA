@@ -1,22 +1,9 @@
-! Support module for aerosol (and eventually gas) dry deposition to read
-! the land use class fractions from the dry deposition surface dataset
-! (namelist drydep_srf_file, the "atmsrf" file).
+! Host-side reader for dry deposition land use class fractions
+! (namelist drydep_srf_file), read on the physics grid decomposition
+! following gravity_wave_drag_ridge_read.
 !
-! Remarks: this module is not CCPP-ized but is written specifically for
-! grid decomposition-aware I/O in CAM-SIMA, following the
-! gravity_wave_drag_ridge_read pattern: the field is read on the physics
-! grid decomposition with a custom non-grid dimension (class = n_land_type)
-! and provided to underlying CCPP schemes via the argument table below.
-!
-! In CAM, fraction_landuse is owned by mo_drydep and read via infld on the
-! physics grid; the values here are the same PIO read of the same file
-! variable, so they are bitwise identical to CAM's on the same grid and
-! need not be captured in physics snapshots.
-!
-! If drydep_srf_file is not set, the fractions are left at zero with a
-! warning (CAM's lenient structured-grid fallback); a set but unreadable
-! file or a missing file variable is a hard error, matching CAM's
-! requirement that unstructured grids provide this dataset.
+! If drydep_srf_file is unset, fractions stay zero with a warning;
+! a set file that is unreadable or missing fraction_landuse aborts.
 module fraction_landuse_read
   use ccpp_kinds,   only: kind_phys
   use shr_kind_mod, only: shr_kind_cl
@@ -35,8 +22,7 @@ module fraction_landuse_read
   ! Below data is provided externally to CCPP schemes.
 !> \section arg_table_fraction_landuse_read  Argument Table
 !! \htmlinclude fraction_landuse_read.html
-  ! Number of land use classes in the Wesely dry deposition scheme
-  ! (CAM mo_drydep n_land_type).
+  ! Number of Wesely dry deposition land use classes.
   integer,         parameter,   public :: n_land_type = 11
 
   real(kind_phys), allocatable, public :: fraction_landuse(:,:) ! land use class fraction (ncol, n_land_type) [1]

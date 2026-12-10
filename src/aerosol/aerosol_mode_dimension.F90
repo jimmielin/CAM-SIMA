@@ -1,9 +1,6 @@
-! The number of aerosol modes that sizes the per-mode modal aerosol state
-! of the registry (CCPP number_of_aerosol_modes). It is set from the parsed
-! mode_defs namelist, before the registry allocates, so MAM4 and MAM5 both
-! fit; it stays 4 when no modes are defined. A leaf module with no imports:
-! the registry's physics_types must not depend on the aerosol parsers,
-! which reach the time manager and physics_types again.
+! Number of aerosol modes sizing per-mode registry arrays (CCPP
+! number_of_aerosol_modes), populated from mode_defs before registry
+! allocation. Leaf module to avoid circular dependencies with physics_types.
 module aerosol_mode_dimension
 
   implicit none
