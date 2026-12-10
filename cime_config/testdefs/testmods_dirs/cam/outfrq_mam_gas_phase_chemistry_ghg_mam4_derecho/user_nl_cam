@@ -1,21 +1,7 @@
-! ---------------------------------------------------------------------------
-! chem_proc gas-phase chemistry gate, ghg_mam4 (suite mam_gas_phase_chemistry,
-! chem_mechanism ghg_mam4: trop_mam4's sulfur/SOA/H2O2 core plus prognostic
-! CH4/N2O/CFC11/CFC12/CO2 with prescribed loss rates and the bottom-two-level
-! lower boundary pin; CO2 is the first explicit-class species this suite
-! runs). FPHYStest from a CAM cam7 FHISTC_LTso capture bracketing
-! chem_timestep_tend (gas_wetdep_method OFF, ZEN_ANGLE and the oxidant file
-! vmr added to the tapes), ne3pg3 L58, start 1979-01-01 00:00, dtime 1800,
-! CAM's variable_year orbit mirrored through user_nl_cpl. Every file and
-! value below mirrors the cam6_4_225 capture's as-run atm_in (verify_tools
-! cam_snapshot_tool/chem_gate/atm_in_ghg_mam4_capture.txt, manifest entry
-! chem_ghg_mam4, captured 2026-12-08). Frame k of the tapes is CAM nstep k;
-! SIMA reads frame get_nstep(), so with the same start date the calendar
-! lines up for nstep >= 1.
-! The test runs four steps: after the last step the null dycore reads the
-! frame of the step that follows, so a five-step run on a five-frame tape
-! stops with an end-of-tape read after the last check.
-! ---------------------------------------------------------------------------
+! Gas-phase chemistry snapshot test (suite mam_gas_phase_chemistry, ghg_mam4).
+! Brackets CAM FHISTC_LTso chem_timestep_tend (ne3pg3 L58, 1979-01-01, dtime 1800,
+! gas_wetdep_method OFF). Runs 4 steps on a 5-frame tape (null dycore reads
+! one frame ahead after the final check).
 ncdata       = '/glade/campaign/cesm/amwg/soft_eng/sima_baselines/cam_sima_test_snapshots/cam6_4_225_ne3pg3_fhistc_ltso_ghg_mam4_chem_timestep_tend_snapshot_derecho_gnu_before_c20261208.nc'
 ncdata_check = '/glade/campaign/cesm/amwg/soft_eng/sima_baselines/cam_sima_test_snapshots/cam6_4_225_ne3pg3_fhistc_ltso_ghg_mam4_chem_timestep_tend_snapshot_derecho_gnu_after_c20261208.nc'
 
@@ -26,50 +12,14 @@ pver = 58
 ncdata_check_err = .true.
 min_difference = 5.0e-15
 
-! Rows excluded with their documented floors (floor-measurement run of
-! 2026-12-08, maxima over the four steps; relative for values at or above
-! min_relative_value 1e-5, absolute below).
-! Offline comparison of the extras tape against the SIMA h1 at nstep 1:
-! every thermal and user rate constant, the four prescribed ghg loss rates,
-! the Lyman-alpha daylight-gated H2O rate (GHG_*_R) and the H2O/bc_a1/pom
-! external forcings are bitwise; the ONLY differing inputs are the five
-! altitude-based forcing files (aircraft bc_a4/num_a4/SO2 including their
-! surface landing-takeoff cells, anthro-ene and contvolcano num_a1/so4_a1),
-! which CAM interpolates at timestep init with dycore interface heights the
-! tape does not carry (about 4500 aircraft cells and 480 anthro-ene cells
-! at this L58 grid). Every excluded row below traces to that gap:
-!  - num_a4 0.95 (an aircraft cruise cell), num_a1 7.0e-3, num_a2 9.4e-4
-!    (relative; direct forcing), num_a3 1.7e-7, num_c1 3.4e-5, num_c2
-!    2.5e-5 (the aerosol cluster carrying it into coarse/cloud-borne modes)
-!  - so4_a1 7.4e-13, so4_a2 5.2e-15 (an anthro-ene cell, absolute)
-!  - so2 8.8e-9, h2so4 7.2e-12, h2o2 5.9e-11, soag 8.8e-11 (absolute; the
-!    sulfur/SOA chain of the forcing-perturbed cells, maxima at the
-!    aircraft LTO surface cells)
-!  - dms 2.2e-13 and water vapor 5.3e-13 (absolute): neither has a forcing
-!    entry and their rates are bitwise, so these are the implicit solver
-!    iterating differently in the forcing-perturbed cells (the same
-!    cascade as the T1S1 gate's excluded co2 row)
-!  - o3 0.10 relative at a static 28188 cells: the registry maps the O3
-!    constituent to the tape's prescribed-ozone product while SIMA's O3 is
-!    the prescribed oxidant (tracer_cnst) - two datasets, not a check of
-!    the port (same row as the trop_mam4 gate).
-! The five ghg gases (CH4, N2O, CFC11, CFC12, CO2) never appear: the
-! reader, rate fill and bottom-two-level pin are bitwise.
-!  - cfc11star (max 2.9e-11 absolute, ~0.5% of the CFC11-scale mmr, in the
-!    convectively active ~60% of cells): a timing artifact of the snapshot
-!    bracket, not a float question. CAM refreshes CFC11STAR in
-!    chem_timestep_init from START-of-timestep constituents; the tape's
-!    pbuf_CFC11STAR carries those values, while the suite recomputes the
-!    surrogate (CFC11 + the HALONS oxidant-file climatology, rf-weighted)
-!    from the bracket-entry, post-convective-transport, CFC11 the tape
-!    provides. The per-column CFC11eq surface pin spreads the CFC11
-!    convective tendency over the whole column. Validated offline
-!    (2026-12-08 run, nstep 1): the bottom level agrees with the tape to
-!    4.1e-25 (2 ulp, the scale's divide-multiply round trip; both sides
-!    pin it to vmr2mmr*CFC11eq, SIMA's to 2.1e-25), the per-column
-!    CFC11STAR/CFC11STAR0 ratio is uniform to 1 ulp (the single multiply),
-!    and the interior maximum reproduces the check's 2.9e-11. The
-!    surrogate feeds only radiation, outside this suite.
+! Exclusions:
+! - o3: registry maps O3 to prescribed ozone on the tape, whereas this suite
+!   populates O3 from the prescribed oxidant dataset (tracer_cnst).
+! - num_*, so4_*, so2, h2so4, h2o2, dms, soag, water vapor: altitude-based
+!   external forcing (aircraft, anthro-ene, volcano) uses dycore interface
+!   heights absent from the snapshot, propagating through MAM and the solver.
+! - cfc11star: bracket timing gap (CAM refreshes CFC11STAR at timestep init;
+!   this suite computes it from post-convective bracket-entry CFC11).
 ncdata_check_exclude = 'o3', 'num_a1', 'num_a2', 'num_a3', 'num_a4', 'num_c1',
          'num_c2', 'so4_a1', 'so4_a2', 'so2', 'h2so4', 'h2o2', 'dms', 'soag',
          'water_vapor_mixing_ratio_wrt_moist_air_and_condensed_water',
@@ -78,36 +28,18 @@ ncdata_check_exclude = 'o3', 'num_a1', 'num_a2', 'num_a3', 'num_a4', 'num_c1',
 ! mechanism selection (all three packages are in the suite)
 chem_mechanism = 'ghg_mam4'
 
-! prescribed oxidants: CAM's tracer_cnst settings (hist_cam_lt use case; the
-! same 3D L70 halons file as the trop_mam4 gate - the file also carries the
-! HALONS invariant, which no ghg_mam4 reaction references and SIMA zero-fills
-! until the halogens reader lands). The gate reads the invariant slots from
-! the capture (aerochem_vmr_*); these keep the constituents consistent.
+! Prescribed oxidants (cycle_yr=0 required for non-cyclical type)
 prescribed_oxidants_datapath = '/glade/campaign/cesm/cesmdata/inputdata/atm/cam/tracer_cnst'
 prescribed_oxidants_file     = 'tracer_cnst_halons_3D_L70_1849-2015_CMIP6ensAvg_c180927.nc'
 prescribed_oxidants_type     = 'INTERP_MISSING_MONTHS'
-! the scheme default cycle year (2000) is rejected with a non-cyclical type
 prescribed_oxidants_cycle_yr = 0
 
-! no photolysis table: ghg_mam4 has no photolysis reactions (the lyman_alpha
-! H2O loss is a thermal-section user rate filled by chem_ghg_rates from the
-! xh2o dataset), so chem_photolysis_table idles and no table files are read.
-! bndtvg and h2orates default from the chem_mechanism='ghg_mam4' guard in
-! chem_ghg_rates_namelist.xml; no entries needed here.
-
-! solar irradiance: CAM's cam7 historical file (CMIP7), SERIAL. Chemistry
-! does not consume it in this suite (no photolysis); kept consistent with
-! the capture. CAM_SIM_TYPE=historical in shell_commands resolves
-! solar_data_ymd = 0, which SERIAL requires.
+! Solar irradiance (bndtvg and h2orates come from chem_mechanism='ghg_mam4' defaults)
 solar_irrad_data_file = '/glade/campaign/cesm/cesmdata/inputdata/atm/cam/solar/SolarForcingCMIP7-4.6_18491230-20240101_sumEPP_c20250630.nc'
 solar_data_type       = 'SERIAL'
 solar_htng_spctrl_scl = .true.
 
-! external (elevated) forcing: CAM's ne3pg3 resolution falls back to the
-! CMIP6 0.9x1.25 files (the hist_cam_lt CMIP7 specifier is ne30-only).
-! No H2O entry (the CH4-oxidation H2O source file is trop_mam-only in
-! build-namelist), and no bc_a1/pom_a1/pom_a4 datasets: those _XFRC are
-! zero on both sides.
+! External (elevated) forcing
 ext_frc_type = 'INTERP_MISSING_MONTHS'
 ext_frc_specifier = 'bc_a4 -> /glade/campaign/cesm/cesmdata/inputdata/atm/cam/chem/emis/CMIP6_emissions_1750_2015/emissions-cmip6_bc_a4_aircraft_vertical_1750-2015_0.9x1.25_c20170608.nc',
          'num_a1 -> /glade/campaign/cesm/cesmdata/inputdata/atm/cam/chem/emis/CMIP6_emissions_1750_2015/emissions-cmip6_num_so4_a1_anthro-ene_vertical_1750-2015_0.9x1.25_c20170616.nc',
@@ -120,13 +52,7 @@ ext_frc_specifier = 'bc_a4 -> /glade/campaign/cesm/cesmdata/inputdata/atm/cam/ch
          'so4_a1 -> /glade/campaign/cesm/cesmdata/inputdata/atm/cam/chem/emis/CMIP6_emissions_1750_2015/emissions-cmip6_so4_a1_contvolcano_vertical_850-5000_0.9x1.25_c20170724.nc',
          'so4_a2 -> /glade/campaign/cesm/cesmdata/inputdata/atm/cam/chem/emis/CMIP6_emissions_1750_2015/emissions-cmip6_so4_a2_contvolcano_vertical_850-5000_0.9x1.25_c20170724.nc'
 
-! fixed lower boundary mixing ratios: CAM's chem_surfvals_nl file, list and
-! type verbatim (the hist_cam_lt 6-entry default). CFC11eq is claimed by
-! chem_cfc11star (the eq-scaling of the CFC11STAR radiation surrogate, as
-! CAM's capture ran it); CFC11 itself is claimed directly by
-! chem_fixed_lower_bc, so the CFC11eq global-mean path stays dormant as in
-! CAM (flbc_gmean_vmr prefers CFC11). chem_ghg_lower_bc pins all four ghg
-! gases by the copy-up path.
+! Fixed lower boundary mixing ratios
 flbc_file = '/glade/campaign/cesm/cesmdata/inputdata/atm/waccm/lb/CMIP7/LBC_17500116-20221216_CMIP7_0p5degLat_OCSupdate_c250523.nc'
 flbc_list = 'CO2', 'CH4', 'N2O', 'CFC11', 'CFC12', 'CFC11eq'
 flbc_type = 'SERIAL'
@@ -140,10 +66,7 @@ modal_strat_sulfate     = .false.
 
 tropopause_climo_file = '/glade/campaign/cesm/cesmdata/inputdata/atm/cam/chem/trop_mozart/ub/clim_p_trop.nc'
 
-! mode property files exactly as CAM's FHISTC_LTso rad_climate (mode 3 is
-! aeronetdust_c141106, not the sig1.2_dgnl.40 file of the FHIST cam6 gate);
-! gas and bulk VOLC_MMR entries dropped on purpose (SIMA resolves every
-! entry eagerly)
+! Mode properties (gas and bulk VOLC_MMR omitted; SIMA resolves entries eagerly)
 rad_aer_climate = 'M:mam4_mode1:/glade/campaign/cesm/cesmdata/inputdata/atm/cam/physprops/mam4_mode1_rrtmg_aeronetdust_sig1.6_dgnh.48_c140304.nc',
          'M:mam4_mode2:/glade/campaign/cesm/cesmdata/inputdata/atm/cam/physprops/mam4_mode2_rrtmg_aitkendust_c141106.nc',
          'M:mam4_mode3:/glade/campaign/cesm/cesmdata/inputdata/atm/cam/physprops/mam4_mode3_rrtmg_aeronetdust_c141106.nc',
@@ -163,31 +86,18 @@ mode_defs = 'mam4_mode1:accum:=', 'A:num_a1:N:num_c1:num_mr:+',
          'A:num_a4:N:num_c4:num_mr:+', 'A:pom_a4:N:pom_c4:p-organic:/glade/campaign/cesm/cesmdata/inputdata/atm/cam/physprops/ocpho_rrtmg_c130709.nc:+',
          'A:bc_a4:N:bc_c4:black-c:/glade/campaign/cesm/cesmdata/inputdata/atm/cam/physprops/bcpho_rrtmg_c100508.nc'
 
-! history: one REAL64 h1 with the chemistry diagnostics, same names as the
-! CAM extras tape (<case>_extras.nc) for offline comparison
+! Chemistry diagnostics (h1, REAL64)
 hist_output_frequency;h1: 1*nsteps
 hist_write_nstep0;h1: .true.
 hist_precision;h1: REAL64
 hist_max_frames;h1: 5
-! thermal and user tags (chem_rate_constants_diagnostics; the five
-! ghg-filled rows carry the values chem_ghg_rates placed)
 hist_add_inst_fields;h1: lyman_alpha,OH_H2O2,usr_HO2_HO2,n2o_loss,cfc11_loss,cfc12_loss,ch4_loss
 hist_add_inst_fields;h1: DMS_NO3,DMS_OHa,SO2_OH_M,usr_DMS_OH,SOAE_tau
-! prescribed ghg loss rates (chem_ghg_rates_diagnostics; GHG_H2O_R exists
-! because the Lyman-alpha dataset is active)
 hist_add_inst_fields;h1: GHG_N2O_R,GHG_CH4_R,GHG_CFC11_R,GHG_CFC12_R,GHG_H2O_R
-! production and loss (chem_prod_loss_diagnostics, implicit class only:
-! CO2 is explicit-class and has no CHMP/CHML on either side)
 hist_add_inst_fields;h1: CH4_CHMP,CH4_CHML,N2O_CHMP,N2O_CHML,CFC11_CHMP,CFC11_CHML
 hist_add_inst_fields;h1: CFC12_CHMP,CFC12_CHML,H2O_CHMP,H2O_CHML
 hist_add_inst_fields;h1: H2O2_CHMP,H2O2_CHML,SO2_CHMP,SO2_CHML,H2SO4_CHMP,H2SO4_CHML
 hist_add_inst_fields;h1: DMS_CHMP,DMS_CHML,SOAG_CHMP,SOAG_CHML,SOAE_CHMP,SOAE_CHML
-! external forcing after the division by M (chem_extfrc), same names as
-! CAM's <spc>_XFRC; the four file-less species are zero on both sides
 hist_add_inst_fields;h1: bc_a1_XFRC,bc_a4_XFRC,H2O_XFRC,num_a1_XFRC,num_a2_XFRC,num_a4_XFRC
 hist_add_inst_fields;h1: pom_a1_XFRC,pom_a4_XFRC,SO2_XFRC,so4_a1_XFRC,so4_a2_XFRC
-! CFC11STAR surrogate (chem_cfc11star): offline check against the snapshot
-! tapes' pbuf_CFC11STAR (CAM refreshes it in chem_timestep_init, so the
-! before tape carries the step's value); CFC11STAR0/CFC11EQ_LBC document
-! the CFC11eq scaling
 hist_add_inst_fields;h1: CFC11STAR,CFC11STAR0,CFC11EQ_LBC

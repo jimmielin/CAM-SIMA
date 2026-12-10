@@ -1,6 +1,4 @@
 ./xmlchange CAM_CONFIG_OPTS="--dyn none --physics-suites mam_gas_phase_chemistry"
 ./xmlchange RUN_STARTDATE=1979-01-01
-# Historical capture (1979 FHIST/FCHIST): sim_type-guarded defaults must resolve
-# historical (solar_data_ymd = 0 with SERIAL irradiance); FPHYStest is not a
-# HIST_ compset, so CAM_SIM_TYPE does not derive it from the compset name.
+# Resolve historical namelist defaults (e.g. solar_data_ymd=0 for SERIAL irradiance)
 ./xmlchange CAM_SIM_TYPE=historical

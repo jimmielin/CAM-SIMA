@@ -1,100 +1,23 @@
-! FULL MAM microphysics cluster test: setsox -> gasaerexch -> rename -> apply ->
-! newnuc -> coag, the CCPP equivalent of CAM's gas_phase_chemdr ->
-! aero_model_gasaerexch. This is the end-to-end assembly: only true cluster
-! EXTERNALS come from the snapshot; everything the cluster produces internally
-! (the setsox tendency, del_h2so4_aeruptk, the vmr chain, the constituent
-! tendencies) is computed in-suite.
+! End-to-end MAM microphysics cluster test (setsox -> gasaerexch -> rename ->
+! apply -> newnuc -> coag). Starts from the pre-setsox capture (P-1) on the
+! before tape and checks del_h2so4_aeruptk plus the postnewnuc (P2) and
+! postcoag (P3) VMR checkpoints on the after tape.
 !
-! the unified snapshot captures the following sequence
-!   (upstream imp_sol)
-!   ------ P-1 ---------- (aerochem_vmr_presetsox_* + base oxidants,
-!                          before tape)             <-- this test starts HERE
-!   setsox
-!   ------ P_start ------ (aerochem_vmr_* before tape)
-!   gasaerexch
-!   rename
-!   apply tendencies from gasaerexch+rename on vmr; recover del_h2so4_aeruptk
-!   ------ P_end ------- (aerochem_vmr_* after tape)
-!   newnuc
-!   ------ P2 ------ (aerochem_vmr_postnewnuc_* after tape)
-!   coag
-!   ------ P3 ------ (aerochem_vmr_postcoag_* after tape)
-!   (downstream NH3 conservation)
-!
-! Unlike the newnuc_coag testmod, TWO tapes are used:
-!  - input (ncdata) = the "before" tape:
-!    mam_vmr_inject_presetsox initializes the working vmr from the P-1 (pre-setsox)
-!    capture point, and the entry checkpoint saves that state so the
-!    difference unpack carries the FULL setsox->coag tendency.
-!
-!    Quantities external to the microphysics block come from the same tape:
-!      the pre-setsox oxidants,
-!      mam_del_h2so4_gasprod (from gas-phase chemistry),
-!      dgnum/dgnumwet/wetdens (computed by the aerosol_wet_processes, in snapshot),
-!      and the newnuc met fields (zm, pblh, cld, Q).
-!
-!    mam_setsox_vmr_tend (rename's continuous-growth "other" tendency)
-!    is computed in-suite by mam_setsox_tendency, not taken from the snapshot.
-!
-!    NOTE: mam_del_h2so4_aeruptk on the before tape is all zeros by construction
-!    (the value does not exist yet; CAM computes it within this suite.);
-!    the suite computes it in mam_vmr_apply, overwriting the read.
-!
-!  - results (ncdata_check) = the "after" tape, three b4b gates:
-!    (1) mam_vmr_postnewnuc vs aerochem_vmr_postnewnuc_*: certifies the whole
-!        setsox -> gasaerexch -> rename -> apply -> newnuc block;
-!    (2) mam_vmr_postcoag vs aerochem_vmr_postcoag_*: adds the coag chaining;
-!    (3) the computed del_h2so4_aeruptk vs the after tape's captured
-!        mam_del_h2so4_aeruptk (reported under its standard name,
-!        change_in_h2so4_molar_mixing_ratio_due_to_aerosol_uptake).
-!
-!    Cloud-borne aerochem_vmr_*_c* rows are kept as additional verification:
-!    newnuc/coag never touch cloud-borne, so the working vmr's _c* slices must
-!    stay bitwise at their P_end values (which now include setsox's aqueous
-!    so4_c* production and rename's cloud-borne merge).
-!
-! The full bit-for-bitness of each individual scheme can be captured in a dropsonde
-! run which verifies the inputs and outputs of each scheme.
-! The snapshots outlined here are the result of that verification.
-! Please see the suite_modal_aero_microphysics.xml header (atmospheric_physics)
-! for the scheme-level detail.
+! Unified snapshot boundaries:
+!   P-1     aerochem_vmr_presetsox_* (before)  <-- test entry
+!   P_start aerochem_vmr_*           (before)  after setsox
+!   P_end   aerochem_vmr_*           (after)   after gasaerexch+rename apply
+!   P2      aerochem_vmr_postnewnuc_*(after)   after newnuc
+!   P3      aerochem_vmr_postcoag_*  (after)   after coag
 
 ncdata = '/glade/campaign/cesm/amwg/soft_eng/sima_baselines/cam_sima_test_snapshots/cam6_4_226_ne3pg3_fhist_modal_aero_vmr_unified_snapshot_derecho_gnu_before_c20261203.nc'
 ncdata_check = '/glade/campaign/cesm/amwg/soft_eng/sima_baselines/cam_sima_test_snapshots/cam6_4_226_ne3pg3_fhist_modal_aero_vmr_unified_snapshot_derecho_gnu_after_c20261203.nc'
 
-! gitignore-style ignores:
-!
-! EXCLUDE by design due to the multi-snapshot system:
-!  (a) aerochem_vmr_*: the ncdata_check tape contains the capture at the end
-!      of gasaerexch_rename but this suite runs until coag.
-!      Because newnuc_coag does not change SOAG and coarse mode (a3) we still
-!      keep those as additional sanity checks, but we do not have to.
-!  (b) constituents modified by newnuc_coag:
-!      a1 accum; a2 aitken; a4 primary carbon; H2SO4 gas (consumed in uptake)
-!      The ncdata_check tape captured the constituents at the end of
-!      gasaerexch_rename in MMR space; so they are not at the right place.
-!  (c) constituents modified by setsox:
-!      SO2/H2O2 (consumed by setsox), so4_c1/c2/c3 (aqueous production)
-! EXCLUDE num_a2, num_c2 constituent rows:
-!  see the testmod outfrq_modal_gasaerexch_rename/user_nl_cam.
-!
-! If running with debug, that is all you need. The snapshot is made with debug.
-!
-! --------------------------------------------------------------------------------
-!       Technical notes for the brave reader who is considering changing
-!                         this test to a non-_D test:
-!
-! Please, just don't.
-!
-! See the testmod outfrq_modal_gasaerexch_rename/user_nl_cam.
-!
-! The num_a4 answer difference in gasaerexch will propagate in the later schemes
-!   Variable                                          # Diffs  Max Diff   Max Diff loc (rank, col, lev, extra_dim)
-!  --------                                          -------  --------   -----------------------------
-!  aerochem_vmr_postcoag_num_a4                            1  0.32E-14   (0,369,14)
-!  aerochem_vmr_postcoag_num_a2                            1  0.24E-14   (0,426,32)
-!  aerochem_vmr_postnewnuc_num_a4                         45  0.71E-14   (0,226,14)
-!  aerochem_vmr_postnewnuc_num_a2                          1  0.24E-14   (0,426,32)
+! Exclusions (gitignore-style):
+! - Plain interstitial aerochem_vmr_* and MMR constituents modified by setsox,
+!   newnuc, or coag: the after tape captures those at P_end (pre-newnuc), while
+!   this suite checks through coag via aerochem_vmr_post* (and cloud-borne _c*).
+! - num_a2, num_c2 and _D (debug) requirement: see outfrq_modal_gasaerexch_rename_derecho/user_nl_cam.
 ncdata_check_exclude = '!aerochem_vmr_post*', '!aerochem_vmr_*_c*',
     '!aerochem_vmr_SOAG', '!aerochem_vmr_*_a3', 'aerochem_vmr_*',
     '*_a1', '*_a2', '*_a4', '*H2SO4', '*num_c2',
