@@ -2,32 +2,17 @@
 
 <entry_id_pg version="2.0">
 
-<!-- Namelist groups written to drv_flds_in rather than atm_in.
-
-     drv_flds_in carries the cross-component field agreements that the
-     NUOPC cap and the surface components read through the shared
-     shr_*_readnl routines (see src/cpl/nuopc/atm_import_export.F90).
-     buildnml writes every group listed in its drv_flds_in group list
-     to that file; add new entries here (and to that list) as more of
-     CAM's drv_flds_in groups are ported (megan_emis_nl, drydep_inparm,
-     fire_emis_nl, ...).
-
-     These entries are host/coupler-side: they have no CCPP standard
-     name and no scheme reads them from atm_in. -->
+<!-- Host/coupler namelist groups written to drv_flds_in (shared across
+     components via shr_*_readnl; see buildnml _DRV_FLDS_IN_GROUPS). -->
 
   <entry id="atm_provides_lightning">
     <type>logical</type>
     <category>lightning_coupling</category>
     <group>lightning_coupling_nl</group>
     <desc>
-      If TRUE the atmosphere advertises and exports the prognosed
-      cloud-to-ground lightning flash frequency (Sa_lightning) to the
-      coupler for the land model. The export field is the registry
-      variable cloud_to_ground_lightning_flash_frequency_to_coupler,
-      which stays zero unless a scheme fills it (lightning_nox); only
-      enable this in configurations running such a scheme.
-      Source: CAM lightning_coupling_nl (set TRUE by CAM build-namelist
-      for all non-simple, non-aquaplanet physics).
+      If TRUE, advertise and export cloud-to-ground lightning flash frequency
+      (Sa_lightning) to the coupler for the land model. Enable only when a
+      lightning parameterization (e.g., lightning_nox) is active.
     </desc>
     <values>
       <value>.false.</value>

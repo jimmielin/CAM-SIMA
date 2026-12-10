@@ -43,11 +43,8 @@ from atm_musica_config import MUSICA_CCPP_SCHEME_NAME, MUSICA_CONFIG_DIR_NAME
 # Open CIME case log:
 _LOGGER = logging.getLogger(__name__)
 
-# Namelist groups the components read from drv_flds_in instead of atm_in
-# (shared shr_*_readnl routines; see src/cpl/nuopc/atm_import_export.F90
-# and src/data/namelist_definition_drv_flds.xml). Add CAM's remaining
-# drv_flds_in groups here as they are ported (megan_emis_nl,
-# drydep_inparm, fire_emis_nl, ...).
+# Namelist groups written to drv_flds_in rather than atm_in
+# (see src/data/namelist_definition_drv_flds.xml):
 _DRV_FLDS_IN_GROUPS = ["lightning_coupling_nl"]
 
 #################

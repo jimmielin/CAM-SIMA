@@ -1,11 +1,6 @@
 ./xmlchange CAM_CONFIG_OPTS="--dyn none --physics-suites mam_gas_phase_chemistry"
 ./xmlchange RUN_STARTDATE=1979-01-01
-# Historical capture (1979 FHISTC_LTso): sim_type-guarded defaults must resolve
-# historical (solar_data_ymd = 0 with SERIAL irradiance); FPHYStest is not a
-# HIST_ compset, so CAM_SIM_TYPE does not derive it from the compset name.
+# Resolve historical namelist defaults (e.g. solar_data_ymd=0 for SERIAL irradiance)
 ./xmlchange CAM_SIM_TYPE=historical
-# The chem_mechanism namelist XML attribute likewise comes from this CIME
-# variable, not from the user_nl chem_mechanism entry; without it the
-# mechanism-guarded defaults (bndtvg, h2orates, the HALONS entry of
-# prescribed_oxidants_specifier) resolve as if no chemistry were configured.
+# Resolve mechanism-guarded namelist defaults (bndtvg, h2orates, HALONS oxidant)
 ./xmlchange CAM_CHEM_MECHANISM=ghg_mam4

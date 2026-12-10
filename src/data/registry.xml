@@ -278,7 +278,7 @@
               standard_name="tendency_of_cloud_liquid_mixing_ratio_converted_to_snow_due_to_bergeron_process"
               units="kg kg-1 s-1" type="real" kind="kind_phys"
               allocatable="allocatable">
-      <long_name>conversion of cloud liquid water to snow through the Bergeron process; optional in CAM (zero when the microphysics does not provide it)</long_name>
+      <long_name>conversion of cloud liquid water to snow through the Bergeron process</long_name>
       <dimensions>horizontal_dimension vertical_layer_dimension</dimensions>
       <initial_value>0.0_kind_phys</initial_value>
       <ic_file_input_names>BERGSO pbuf_BERGSO</ic_file_input_names>
@@ -804,10 +804,6 @@
     <variable local_name="CO2"
 	      standard_name="CO2"
 	      units="kg kg-1" type="real" constituent="true">
-      <!-- Listed only because aerochem_co2_mmr is not derivable from the
-           standard name by the cnst_/pbuf_ all-case fallback: it is the
-           rad_cnst CO2 mmr captured by the CAM aerochem snapshot bracket
-           (setsox pH carbonate-term input). -->
       <ic_file_input_names>CO2 cnst_CO2 aerochem_co2_mmr</ic_file_input_names>
     </variable>
     <variable local_name="CFC11"
@@ -824,8 +820,7 @@
     <variable local_name="O3"
 	      standard_name="O3"
 	      units="kg kg-1" type="real" constituent="true">
-      <!-- first name is the const_shortmap shortname: constituent-dimensioned
-           captures (aerochem_vmr_*, mam_setsox_vmr_tend_*) are suffixed _O3 -->
+      <!-- Keep O3 first: constituent-dimensioned snapshot fields use the first entry as suffix -->
       <ic_file_input_names>O3 ozone pbuf_ozone</ic_file_input_names>
     </variable>
 
@@ -844,8 +839,6 @@
               units="fraction" type="real" kind="kind_phys"
               allocatable="allocatable">
       <dimensions>horizontal_dimension vertical_layer_dimension</dimensions>
-      <!-- Note: In CAM, CLDO is a pbuf field registered and updated by
-           micro_pumas_cam; consumed by droplet activation (dropmixnuc). -->
       <initial_value>0.0_kind_phys</initial_value>
       <ic_file_input_names>pbuf_CLDO</ic_file_input_names>
     </variable>
@@ -1078,12 +1071,7 @@
       <ic_file_input_names>lwup cam_in_lwup</ic_file_input_names>
     </variable>
 
-    <!-- meganflx is dimensioned by a run-time count owned by shr_megan_mod
-         and mirrored into megan_coupling by the coupler cap at advertise
-         time, before registry allocation; when MEGAN is inactive the count
-         is 0 and meganflx has zero extent. Like depvel, it has no
-         ic_file_input_names yet: snapshot reads will be wired up together
-         with the consumer, as was done for dstflx. -->
+    <!-- Dimensioned at run time by shr_megan_mod (0 when MEGAN is inactive). -->
     <variable local_name="meganflx"
               standard_name="surface_upward_megan_voc_emission_fluxes_from_coupler"
               units="mole m-2 s-1" type="real" kind="kind_phys"
@@ -1839,9 +1827,7 @@
            coupling to the land model (see dstdry1/2/3/4, dstwet1/2/3/4) -->
     </variable>
 
-    <!-- Modal aerosol persistent state. The mode count
-         (number_of_aerosol_modes) is nmodes_aero of aerosol_mode_dimension,
-         set from the parsed mode_defs namelist so MAM4 and MAM5 size these arrays. -->
+    <!-- Modal aerosol persistent state (mode count set from mode_defs). -->
     <variable local_name="dgncur_a"
               standard_name="dry_number_mode_diameter_of_modal_aerosol"
               units="m" type="real" kind="kind_phys"
@@ -1956,20 +1942,18 @@
       <long_name>H2SO4 equilibrium mixing ratio of modal aerosol</long_name>
       <dimensions>horizontal_dimension vertical_layer_dimension number_of_aerosol_modes</dimensions>
       <initial_value>0.0_kind_phys</initial_value>
-      <!-- CAM's MAMH2SO4EQ pbuf field (modal_aero_wateruptake), so a snapshot
-           run of the gas-aerosol exchange sees CAM's equilibrium instead of 0 -->
       <ic_file_input_names>MAMH2SO4EQ pbuf_MAMH2SO4EQ</ic_file_input_names>
     </variable>
     <variable local_name="do_aqueous_sulfur_chemistry_aerosol_update"
               standard_name="do_aqueous_sulfur_chemistry_aerosol_update"
               units="flag" type="logical">
-      <long_name>apply the aqueous sulfur chemistry (setsox) update to the aerosol/gas state; .false. only when the chemistry package does its own in-cloud sulfur oxidation (e.g. GEOS-Chem), to avoid double counting</long_name>
+      <long_name>apply aqueous sulfur chemistry (setsox) update to aerosol/gas state</long_name>
       <initial_value>.true.</initial_value>
     </variable>
     <variable local_name="chem_vmr_slot_kind"
               standard_name="chemistry_molar_mixing_ratio_role_of_ccpp_constituents"
               units="1" type="integer" allocatable="allocatable">
-      <long_name>role of each CCPP constituent in the chemistry-aerosol molar mixing ratio workspace: 0 = not a member, 1 = solved (prognostic, packed/unpacked), 2 = invariant (prescribed, read-only); marked by constituent provider init phases and validated by chem_vmr_metadata</long_name>
+      <long_name>role of each constituent in chemistry-aerosol VMR workspace (0=none, 1=solved, 2=invariant)</long_name>
       <dimensions>number_of_ccpp_constituents</dimensions>
       <initial_value>0</initial_value>
     </variable>
@@ -1977,7 +1961,7 @@
               standard_name="tendency_of_molar_mixing_ratio_of_chemistry_aerosol_constituents_due_to_aqueous_sulfur_chemistry"
               units="none" type="real" kind="kind_phys"
               allocatable="allocatable">
-      <long_name>constituent molar mixing ratio tendencies from aqueous sulfur chemistry (setsox), the continuous-growth "other" tendency for modal aerosol renaming</long_name>
+      <long_name>constituent VMR tendencies from aqueous sulfur chemistry (setsox)</long_name>
       <dimensions>horizontal_dimension vertical_layer_dimension number_of_ccpp_constituents</dimensions>
       <initial_value>0.0_kind_phys</initial_value>
       <ic_file_input_names>mam_setsox_vmr_tend</ic_file_input_names>
@@ -1986,24 +1970,17 @@
               standard_name="molar_mixing_ratio_of_chemistry_aerosol_constituents"
               units="none" type="real" kind="kind_phys"
               allocatable="allocatable">
-      <long_name>constituent molar mixing ratios, the working array of the MAM microphysics (gas-aerosol exchange) cluster</long_name>
+      <long_name>working constituent molar mixing ratios for chemistry and aerosol microphysics</long_name>
       <dimensions>horizontal_dimension vertical_layer_dimension number_of_ccpp_constituents</dimensions>
       <initial_value>0.0_kind_phys</initial_value>
       <ic_file_input_names>aerochem_vmr</ic_file_input_names>
     </variable>
-    <!-- MAM microphysics-cluster stage boundaries (newnuc/coag validation).
-         The CAM aerochem snapshot bracket (design_docs mam_project_scratchpad
-         chem_aero_snapshot_test_design.md, Milestone 2) captures the working
-         vmr at every cluster boundary; these variables receive them so each
-         scheme can be validated standalone (bit-true entry injected, exit
-         checked) or as checkpoints inside the assembled suite (a small
-         observe-only scheme copies mam_vmr into them at the matching SDF
-         position, and ncdata_check compares). -->
+    <!-- VMR stage checkpoints for MAM microphysics (setsox, newnuc, coag) and snapshot validation. -->
     <variable local_name="mam_vmr_presetsox"
               standard_name="molar_mixing_ratio_of_chemistry_aerosol_constituents_before_aqueous_sulfur_chemistry"
               units="none" type="real" kind="kind_phys"
               allocatable="allocatable">
-      <long_name>constituent molar mixing ratios before aqueous sulfur chemistry (the P-1 capture, immediately after qqcw2vmr = setsox entry); saved in-suite by mam_vmr_checkpoint_presetsox as the baseline of the setsox tendency, or injected from the snapshot by mam_vmr_inject_presetsox for standalone setsox tests</long_name>
+      <long_name>constituent molar mixing ratios before aqueous sulfur chemistry (setsox)</long_name>
       <dimensions>horizontal_dimension vertical_layer_dimension number_of_ccpp_constituents</dimensions>
       <initial_value>0.0_kind_phys</initial_value>
       <ic_file_input_names>aerochem_vmr_presetsox</ic_file_input_names>
@@ -2012,7 +1989,7 @@
               standard_name="molar_mixing_ratio_of_chemistry_aerosol_constituents_after_new_particle_nucleation"
               units="none" type="real" kind="kind_phys"
               allocatable="allocatable">
-      <long_name>constituent molar mixing ratios after new-particle nucleation (= coagulation entry); standalone-coag input and post-newnuc validation checkpoint</long_name>
+      <long_name>constituent molar mixing ratios after new-particle nucleation</long_name>
       <dimensions>horizontal_dimension vertical_layer_dimension number_of_ccpp_constituents</dimensions>
       <initial_value>0.0_kind_phys</initial_value>
       <ic_file_input_names>aerochem_vmr_postnewnuc</ic_file_input_names>
@@ -2021,7 +1998,7 @@
               standard_name="molar_mixing_ratio_of_chemistry_aerosol_constituents_after_coagulation"
               units="none" type="real" kind="kind_phys"
               allocatable="allocatable">
-      <long_name>constituent molar mixing ratios after coagulation (= cluster exit, pre NH3 conservation); post-coag validation checkpoint and the assembled suite's final vmr-space comparison point</long_name>
+      <long_name>constituent molar mixing ratios after coagulation</long_name>
       <dimensions>horizontal_dimension vertical_layer_dimension number_of_ccpp_constituents</dimensions>
       <initial_value>0.0_kind_phys</initial_value>
       <ic_file_input_names>aerochem_vmr_postcoag</ic_file_input_names>
@@ -2030,22 +2007,15 @@
               standard_name="molar_mixing_ratio_of_chemistry_aerosol_constituents_at_cluster_entry"
               units="none" type="real" kind="kind_phys"
               allocatable="allocatable">
-      <long_name>constituent molar mixing ratios at microphysics-cluster entry, saved by chem_vmr_checkpoint_entry; newnuc/coag update the working vmr directly, so the cluster's total constituent tendency is unpacked as (vmr - mam_vmr_entry)/deltat. Computed in-suite, never read from a snapshot.</long_name>
+      <long_name>constituent molar mixing ratios at chemistry-aerosol cluster entry</long_name>
       <dimensions>horizontal_dimension vertical_layer_dimension number_of_ccpp_constituents</dimensions>
       <initial_value>0.0_kind_phys</initial_value>
     </variable>
-    <!-- H2SO4 vapor deltas consumed by new-particle nucleation. gasprod is
-         produced by gas-phase chemistry (MOZART), so it is always read from
-         the snapshot; aeruptk is recovered by mam_vmr_apply (bracketing the
-         gasaerexch+rename tendency apply) in suites where the apply runs,
-         and read from the snapshot only when newnuc runs standalone (the
-         "before" tape cannot carry it - it does not exist at the capture
-         bracket start). -->
     <variable local_name="mam_del_h2so4_gasprod"
               standard_name="change_in_h2so4_molar_mixing_ratio_due_to_gas_phase_chemistry"
               units="mol mol-1" type="real" kind="kind_phys"
               allocatable="allocatable">
-      <long_name>H2SO4 gas-phase-chemistry production over the timestep (newnuc input)</long_name>
+      <long_name>H2SO4 molar mixing ratio change from gas-phase chemistry</long_name>
       <dimensions>horizontal_dimension vertical_layer_dimension</dimensions>
       <initial_value>0.0_kind_phys</initial_value>
       <ic_file_input_names>mam_del_h2so4_gasprod</ic_file_input_names>
@@ -2054,7 +2024,7 @@
               standard_name="change_in_h2so4_molar_mixing_ratio_due_to_aerosol_uptake"
               units="mol mol-1" type="real" kind="kind_phys"
               allocatable="allocatable">
-      <long_name>H2SO4 loss to aerosol uptake (condensation) over the timestep (newnuc input)</long_name>
+      <long_name>H2SO4 molar mixing ratio change from aerosol uptake</long_name>
       <dimensions>horizontal_dimension vertical_layer_dimension</dimensions>
       <initial_value>0.0_kind_phys</initial_value>
       <ic_file_input_names>mam_del_h2so4_aeruptk</ic_file_input_names>
@@ -2484,10 +2454,7 @@
       <ic_file_input_names>pbuf_ZM_IDEEP</ic_file_input_names>
     </variable>
 
-    <!-- All-convection cloud top/base level indices consumed by the
-         lightning NOx scheme, real-carried on snapshots (CAM pbuf
-         CLDTOP/CLDBOT); convective_cloud_indices_from_snapshot recovers
-         the integer indices in snapshot-driven suites. -->
+    <!-- All-convection cloud top/base indices as reals for snapshot I/O. -->
     <variable local_name="cldtop_real"
               standard_name="vertical_index_at_cloud_top_for_all_convection_real"
               units="index" type="real" kind="kind_phys"
@@ -2508,7 +2475,7 @@
               standard_name="nitric_oxide_production_rate_due_to_lightning"
               units="molecules cm-3 s-1" type="real" kind="kind_phys"
               allocatable="allocatable">
-      <long_name>NO production rate from lightning; written each step by the lightning_nox scheme, zero in suites that run the chemistry external forcing (chem_extfrc) without lightning</long_name>
+      <long_name>NO production rate from lightning</long_name>
       <dimensions>horizontal_dimension vertical_layer_dimension</dimensions>
       <initial_value>0.0_kind_phys</initial_value>
     </variable>
@@ -2516,10 +2483,9 @@
               standard_name="fraction_of_water_insoluble_convectively_transported_species"
               units="fraction" type="real" kind="kind_phys"
               allocatable="allocatable">
-      <long_name>fraction of transported species that is insoluble; written per interstitial aerosol constituent by aerosol wet deposition (wetdepa_v2), consumed by convective transport.</long_name>
+      <long_name>insoluble fraction of convectively transported species</long_name>
       <dimensions>horizontal_dimension vertical_layer_dimension number_of_ccpp_constituents</dimensions>
       <initial_value>1._kind_phys</initial_value>
-      <!-- Constituent-dimensioned snapshot read/check via per-constituent pbuf_FRACIS_(name) fields -->
       <ic_file_input_names>pbuf_FRACIS</ic_file_input_names>
     </variable>
     <variable local_name="ttend_dp"
@@ -2707,8 +2673,6 @@
               standard_name="convective_cloud_area_fraction_on_previous_timestep"
               units="fraction" type="real" kind="kind_phys"
               allocatable="allocatable">
-      <!-- previous-timestep value from macmic sub-stepping for convective cloud fraction.
-           this is concld copied before convective_cloud_cover in CAM -->
       <dimensions>horizontal_dimension vertical_layer_dimension</dimensions>
       <initial_value>0.0_kind_phys</initial_value>
       <ic_file_input_names>pbuf_CONCLD</ic_file_input_names>

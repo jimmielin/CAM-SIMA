@@ -1,78 +1,41 @@
-! ---------------------------------------------------------------------------
-! chem_proc gas-phase chemistry gate (suite mam_gas_phase_chemistry).
-! FPHYStest from the CAM cam6_4_213 FHIST trop_mam4 capture bracketing
-! chem_timestep_tend (gas_wetdep_method OFF, ZEN_ANGLE and the oxidant file
-! vmr added to the tapes), ne3pg3 L32, start 1979-01-01 00:00, dtime 1800,
-! CAM's variable_year orbit mirrored through user_nl_cpl. Every file and
-! value below mirrors that run's atm_in / drv_flds_in. Frame k of the tapes
-! is CAM nstep k; SIMA reads frame get_nstep(), so with the same start date
-! the calendar lines up for nstep >= 1.
-! The test runs four steps: after the last step the null dycore reads the
-! frame of the step that follows, so a five-step run on a five-frame tape
-! stops with an end-of-tape read after the last check.
-! ---------------------------------------------------------------------------
+! Gas-phase chemistry snapshot test (suite mam_gas_phase_chemistry, trop_mam4).
+! Brackets CAM FHIST chem_timestep_tend (ne3pg3 L32, 1979-01-01, dtime 1800,
+! gas_wetdep_method OFF). Runs 4 steps on a 5-frame tape (null dycore reads
+! one frame ahead after the final check).
 ncdata       = '/glade/campaign/cesm/amwg/soft_eng/sima_baselines/cam_sima_test_snapshots/cam6_4_213_ne3pg3_fhist_trop_mam4_chem_timestep_tend_snapshot_derecho_gnu_before_c20261019.nc'
 ncdata_check = '/glade/campaign/cesm/amwg/soft_eng/sima_baselines/cam_sima_test_snapshots/cam6_4_213_ne3pg3_fhist_trop_mam4_chem_timestep_tend_snapshot_derecho_gnu_after_c20261019.nc'
 
 ! FHIST (cam6) vertical grid
 pver = 32
 
-! Tolerance. The check reports a relative difference for values at or above
-! min_relative_value (its default, 1e-5) and an absolute one below it, so
-! the number tracers (kg-1) are compared relative and the mass mixing
-! ratios absolute. 5e-15 clears the pack round-trip floor on the workspace
-! species and the ulp-level cascade of the known forcing floor.
+! 5e-15 clears VMR pack/unpack round-trip and ulp-level forcing cascade.
 ncdata_check_err = .true.
 min_difference = 5.0e-15
 
-! Rows excluded with their documented floors (gate run 13 of 2026-10-21,
-! maxima over the four steps; relative for values at or above 1e-5,
-! absolute below):
-!  - o3: the registry maps the O3 constituent to the tape's pbuf_ozone
-!    (CAM's prescribed_ozone dataset) while SIMA's O3 is the prescribed
-!    oxidant (tracer_cnst dataset); two datasets, not a check of the port.
-!  - num_a1 3.6e-3, num_a2 8.3e-4, num_a4 1e-5, num_c1 2.1e-7, num_c2
-!    5.9e-8 and so4_a1 5e-13: the altitude-based anthro-ene forcing files
-!    are interpolated by CAM at timestep init with the dycore interface
-!    heights, which the tape does not carry (2.8 percent in
-!    so4_a1_XFRC/num_a1_XFRC at levels 30-31), and the aerosol cluster
-!    carries that difference into these rows at the forcing cells. A
-!    recapture with the two anthro-ene entries dropped on both sides
-!    removes the floor.
-! Earlier floors of 1.7 (relative) in num_a2/num_c2 and 3e-11 in
-! so4_a1/so4_a2 were the setsox tendency baseline of the aerosol cluster
-! (measured against the pack-time state instead of the pre-setsox state,
-! so the SOA photolysis of the gas-phase solver counted as aqueous growth
-! for renaming); so4_a2, so4_c1, so4_c2 and the ncl rows now sit at
-! 1e-16 to 1e-21 and so2, h2o2, so4_c3 at 1e-24 to 1e-28 since the
-! gas-aerosol exchange reads CAM's H2SO4 equilibrium (MAMH2SO4EQ).
-! Every thermal rate constant, every solver production and loss term and
-! the H2O tendency are bitwise; photolysis is within 4 ulp at 8 percent of
-! daylight columns (null-dycore lat/lon round trip in the zenith angle).
+! Exclusions:
+! - o3: registry maps O3 to prescribed ozone (pbuf_ozone) on the tape, whereas
+!   this suite populates O3 from the prescribed oxidant dataset (tracer_cnst).
+! - num_a1/a2/a4, num_c1/c2, so4_a1: altitude-based anthro-ene forcing uses
+!   dycore interface heights absent from the snapshot (~3% forcing diff), which
+!   propagates through the aerosol microphysics cluster.
 ncdata_check_exclude = 'o3', 'num_a1', 'num_a2', 'num_a4', 'num_c1', 'num_c2', 'so4_a1'
 
 ! mechanism selection (chem_mechanism_trop_mam4 is in the suite)
 chem_mechanism = 'trop_mam4'
 
-! prescribed oxidants: CAM's tracer_cnst settings. The gate reads the invariant
-! slots from the capture (aerochem_vmr_*); these keep the constituents consistent.
+! Prescribed oxidants (cycle_yr=0 required for non-cyclical type)
 prescribed_oxidants_datapath = '/glade/campaign/cesm/cesmdata/inputdata/atm/cam/tracer_cnst'
 prescribed_oxidants_file     = 'tracer_cnst_halons_3D_L70_1849-2015_CMIP6ensAvg_c180927.nc'
 prescribed_oxidants_type     = 'INTERP_MISSING_MONTHS'
-! the scheme default cycle year (2000) is rejected with a non-cyclical type
 prescribed_oxidants_cycle_yr = 0
 
-! table photolysis: files match the scheme defaults, photo_max_zen does not
+! Photolysis tables
 rsf_file         = '/glade/campaign/cesm/cesmdata/inputdata/atm/waccm/phot/RSF_GT200nm_v3.0_c080811.nc'
 xs_long_file     = '/glade/campaign/cesm/cesmdata/inputdata/atm/waccm/phot/temp_prs_GT200nm_c221005mm_slh_c250930.nc'
 exo_coldens_file = '/glade/campaign/cesm/cesmdata/inputdata/atm/cam/chem/trop_mozart/phot/exo_coldens.nc'
 photo_max_zen    = 88.85D0
 
-! solar irradiance (photon flux for photolysis): CAM's historical file, SERIAL
-! Needs the fhist_c4 solar_irradiance_data fixes (single-element probe, module-scope
-! bracketing slices); the pre-fix build reads the whole 5 GB ssi array per rank.
-! A bitwise-equivalent 5-day slice for an unfixed build is
-! /glade/derecho/scratch/hplin/chemproc_gate/SolarForcingCMIP6_19781230-19790103_slice_c20200615.nc
+! Solar irradiance for photolysis
 solar_irrad_data_file = '/glade/campaign/cesm/cesmdata/inputdata/atm/cam/solar/SolarForcingCMIP6_18491230-23000102_c20200615.nc'
 solar_data_type       = 'SERIAL'
 solar_htng_spctrl_scl = .true.
@@ -97,9 +60,7 @@ modal_strat_sulfate     = .false.
 
 tropopause_climo_file = '/glade/campaign/cesm/cesmdata/inputdata/atm/cam/chem/trop_mozart/ub/clim_p_trop.nc'
 
-! mode property files exactly as CAM's FHIST rad_climate (mode 3 is the
-! sig1.2_dgnl.40_c150219 file, not the one in the FHISTC testmods); bulk
-! VOLC_MMR entries dropped on purpose (SIMA resolves every entry eagerly)
+! Mode properties (VOLC_MMR omitted; SIMA resolves all rad_aer_climate entries eagerly)
 rad_aer_climate = 'M:mam4_mode1:/glade/campaign/cesm/cesmdata/inputdata/atm/cam/physprops/mam4_mode1_rrtmg_aeronetdust_sig1.6_dgnh.48_c140304.nc',
          'M:mam4_mode2:/glade/campaign/cesm/cesmdata/inputdata/atm/cam/physprops/mam4_mode2_rrtmg_aitkendust_c141106.nc',
          'M:mam4_mode3:/glade/campaign/cesm/cesmdata/inputdata/atm/cam/physprops/mam4_mode3_rrtmg_aeronetdust_sig1.2_dgnl.40_c150219.nc',
@@ -119,27 +80,17 @@ mode_defs = 'mam4_mode1:accum:=', 'A:num_a1:N:num_c1:num_mr:+',
          'A:num_a4:N:num_c4:num_mr:+', 'A:pom_a4:N:pom_c4:p-organic:/glade/campaign/cesm/cesmdata/inputdata/atm/cam/physprops/ocpho_rrtmg_c130709.nc:+',
          'A:bc_a4:N:bc_c4:black-c:/glade/campaign/cesm/cesmdata/inputdata/atm/cam/physprops/bcpho_rrtmg_c100508.nc'
 
-! history: one REAL64 h1 with the chemistry diagnostics, same names as the CAM
-! extras tape (<case>_extras.nc) for offline comparison
+! Chemistry diagnostics (h1, REAL64)
 hist_output_frequency;h1: 1*nsteps
 hist_write_nstep0;h1: .true.
 hist_precision;h1: REAL64
 hist_max_frames;h1: 5
-! prescribed oxidant O3 (the excluded o3 row)
 hist_add_inst_fields;h1: O3_D
-! photolysis tags (chem_photolysis_diagnostics)
 hist_add_inst_fields;h1: jh2o2,jsoa_a1,jsoa_a2
-! thermal tags (chem_rate_constants_diagnostics)
 hist_add_inst_fields;h1: OH_H2O2,usr_HO2_HO2,DMS_NO3,DMS_OHa,SO2_OH_M,usr_DMS_OH,SOAE_tau
-! production and loss (chem_prod_loss_diagnostics)
 hist_add_inst_fields;h1: H2O2_CHMP,H2O2_CHML,SO2_CHMP,SO2_CHML,H2SO4_CHMP,H2SO4_CHML
 hist_add_inst_fields;h1: DMS_CHMP,DMS_CHML,SOAG_CHMP,SOAG_CHML
-! external forcing after the division by M (chem_extfrc), same names as CAM's <spc>_XFRC
 hist_add_inst_fields;h1: H2O_XFRC,SO2_XFRC,so4_a1_XFRC,so4_a2_XFRC,num_a1_XFRC,num_a2_XFRC
 
-! The sim_type=historical default for flbc_list requests the greenhouse-gas
-! lower-boundary fill (CO2/CH4/N2O/CFC11eq/CFC12), applied by
-! prescribe_radiative_gas_concentrations, which this suite does not list.
-! None of those species is a trop_mam4 mechanism member and the gate passes
-! strict without them (their effect rides the snapshot tapes).
+! Clear sim_type=historical GHG flbc_list default (unused by trop_mam4)
 flbc_list = ''

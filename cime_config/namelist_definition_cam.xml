@@ -400,10 +400,8 @@
     <group>dust_input_nl</group>
     <desc>
       Full pathname of the Zender soil erodibility factor dataset
-      (mbl_bsn_fct_geo on a lat-lon grid), horizontally interpolated to the
-      physics columns for the MAM dust emissions scheme. Only used on the
-      Zender-in-atmosphere path (zender_soil_erod_from_atm = .true., where
-      it must be set); if unset, the soil erodibility is zero.
+      (mbl_bsn_fct_geo on a lat-lon grid) for MAM dust emissions when
+      zender_soil_erod_from_atm = .true. If unset, soil erodibility is zero.
     </desc>
     <values>
       <value>UNSET_PATH</value>
