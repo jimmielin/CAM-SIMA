@@ -25,7 +25,7 @@ ncdata_check_exclude = 'o3', 'num_a1', 'num_a2', 'num_a3', 'num_a4', 'num_c1',
          'water_vapor_mixing_ratio_wrt_moist_air_and_condensed_water',
          'cfc11star'
 
-! mechanism selection (all three packages are in the suite)
+! mechanism selection (all mechanisms compiled via CAM_CHEM_MECHANISM=all)
 chem_mechanism = 'ghg_mam4'
 
 ! Prescribed oxidants (cycle_yr=0 required for non-cyclical type)
