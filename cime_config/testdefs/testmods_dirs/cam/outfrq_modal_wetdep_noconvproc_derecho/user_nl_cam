@@ -1,6 +1,4 @@
-! REPLACE after the classic cam_snapshot capture run
-! (cam_take_snapshot_before/after = "aero_model_wetdep";
-!  convproc_do_aer = .false. override on the capture):
+! Modal aerosol wet deposition with convproc_do_aer = .false. (stratiform scavenging only):
 ncdata = '/glade/campaign/cesm/amwg/soft_eng/sima_baselines/cam_sima_test_snapshots/cam6_4_226_ne3pg3_fhist_modal_aero_wetdep_nodoaer_snapshot_derecho_gnu_before_c20261203.nc'
 ncdata_check = '/glade/campaign/cesm/amwg/soft_eng/sima_baselines/cam_sima_test_snapshots/cam6_4_226_ne3pg3_fhist_modal_aero_wetdep_nodoaer_snapshot_derecho_gnu_after_c20261203.nc'
 
@@ -31,10 +29,7 @@ mode_defs = 'mam4_mode1:accum:=', 'A:num_a1:N:num_c1:num_mr:+',
          'A:num_a4:N:num_c4:num_mr:+', 'A:pom_a4:N:pom_c4:p-organic:/glade/campaign/cesm/cesmdata/inputdata/atm/cam/physprops/ocpho_rrtmg_c130709.nc:+',
          'A:bc_a4:N:bc_c4:black-c:/glade/campaign/cesm/cesmdata/inputdata/atm/cam/physprops/bcpho_rrtmg_c100508.nc'
 
-! Wet deposition diagnostics (aero_wetdep_diagnostics). With convproc_do_aer =
-! .false. the convective fields (SFSEC/SFSES/SFSBD/SFSID/SFSED/SFWETC/WETC/CONU/
-! RSPTD/DP_*) are neither registered nor written, exactly as in CAM; the
-! interstitial SFSIC comes from wetdepa here rather than from convproc.
+! Wet deposition diagnostics (convective fields are omitted when convproc_do_aer = .false.).
 hist_add_inst_fields;h1: num_a1SFWET, so4_a1SFWET, pom_a1SFWET, soa_a1SFWET, bc_a1SFWET, dst_a1SFWET, ncl_a1SFWET, num_a2SFWET
 hist_add_inst_fields;h1: so4_a2SFWET, soa_a2SFWET, ncl_a2SFWET, dst_a2SFWET, num_a3SFWET, dst_a3SFWET, ncl_a3SFWET, so4_a3SFWET
 hist_add_inst_fields;h1: num_a4SFWET, pom_a4SFWET, bc_a4SFWET
