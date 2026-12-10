@@ -134,32 +134,32 @@ class CamConfigTestRoutine(unittest.TestCase):
         #Check that testval matches ATM_NY set in the "fake" case:
         self.assertEqual(testval, 16)
 
-    #++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-    #check that the chem_mechanism config follows CAM_CHEM_MECHANISM
-    #++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    #+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    #check that the chem_mechanisms config follows CAM_CHEM_MECHANISM
+    #+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
-    def test_config_chem_mechanism_check(self):
+    def test_config_chem_mechanisms_check(self):
 
         """
-        Check that CAM_CHEM_MECHANISM becomes the chem_mechanism
-        namelist attribute, and that an unset case variable (None)
-        is an empty mechanism name.
+        Check that CAM_CHEM_MECHANISM becomes the chem_mechanisms
+        build-time config (not a direct namelist attribute), and that
+        an unset case variable (None) becomes an empty string.
         """
 
         #The fake case has an empty CAM_CHEM_MECHANISM:
-        self.assertEqual(self.test_config_cam.get_value("chem_mechanism"), "")
-        self.assertTrue(self.test_config_cam.config_dict["chem_mechanism"].is_nml_attr)
+        self.assertEqual(self.test_config_cam.get_value("chem_mechanisms"), "")
+        self.assertFalse(self.test_config_cam.config_dict["chem_mechanisms"].is_nml_attr)
 
-        #A compset selecting a mechanism:
+        #A compset selecting a mechanism (or list/'all'):
         fcase = FakeCase()
-        fcase.conf_opts["CAM_CHEM_MECHANISM"] = "trop_mam4"
+        fcase.conf_opts["CAM_CHEM_MECHANISM"] = "trop_mam4,ghg_mam4"
         config_cam = ConfigCAM(fcase, logging.getLogger("cam_config"))
-        self.assertEqual(config_cam.get_value("chem_mechanism"), "trop_mam4")
+        self.assertEqual(config_cam.get_value("chem_mechanisms"), "trop_mam4,ghg_mam4")
 
         #CIME returns None for an unset case variable:
         fcase.conf_opts["CAM_CHEM_MECHANISM"] = None
         config_cam = ConfigCAM(fcase, logging.getLogger("cam_config"))
-        self.assertEqual(config_cam.get_value("chem_mechanism"), "")
+        self.assertEqual(config_cam.get_value("chem_mechanisms"), "")
 
     #+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
     #check that "get_value" method works properly for non-null dycores
@@ -382,8 +382,8 @@ class CamConfigTestRoutine(unittest.TestCase):
                   'DEBUG:print_config:ic_ymd = 101',
                   'DEBUG:print_config:# Simulation (climatology) year used for namelist defaults.',
                   'DEBUG:print_config:sim_year = 2000',
-                  'DEBUG:print_config:# Gas-phase chemistry mechanism used for namelist defaults.',
-                  'DEBUG:print_config:chem_mechanism = ',
+                  'DEBUG:print_config:# Gas-phase chemistry mechanism(s) to compile into the executable.',
+                  'DEBUG:print_config:chem_mechanisms = ',
                   'DEBUG:print_config:# Simulation type (e.g. historical) used for namelist defaults.',
                   'DEBUG:print_config:sim_type = ',
                   'DEBUG:print_config:# Flag to check if debug mode is enabled.',
@@ -783,6 +783,105 @@ class CamConfigTestRoutine(unittest.TestCase):
 
         #Check that error message matches what's expected:
         self.assertEqual(ermsg, str(valerr.exception))
+
+    #+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    #Check "ccpp_chem_mech_set" across 0, 1, and multiple compiled mechanisms
+    #+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+    def test_config_ccpp_chem_mech_set_none_compiled(self):
+
+        """
+        With 0 compiled mechanisms, UNSET and '' resolve to '' (nochem),
+        while a named mechanism fails fast.
+        """
+
+        self.test_config_cam.create_config("compiled_chem_mechanisms",
+                                           "Compiled mechanisms", [],
+                                           valid_list_type="str")
+        cam_nml_attr_dict = {}
+
+        # Omitted in user_nl_cam -> defaults to ''
+        nl_dict = {'chem_mechanism': {'values': 'UNSET'}}
+        self.test_config_cam.ccpp_chem_mech_set(cam_nml_attr_dict, nl_dict)
+        self.assertEqual(nl_dict['chem_mechanism']['values'], "")
+        self.assertEqual(cam_nml_attr_dict['chem_mechanism'], "")
+
+        # Explicit '' in user_nl_cam -> ''
+        nl_dict = {'chem_mechanism': {'values': "''"}}
+        self.test_config_cam.ccpp_chem_mech_set(cam_nml_attr_dict, nl_dict)
+        self.assertEqual(nl_dict['chem_mechanism']['values'], "")
+        self.assertEqual(cam_nml_attr_dict['chem_mechanism'], "")
+
+        # Named mechanism -> error
+        nl_dict = {'chem_mechanism': {'values': "'trop_mam4'"}}
+        with self.assertRaises(CamConfigValError) as valerr:
+            self.test_config_cam.ccpp_chem_mech_set(cam_nml_attr_dict, nl_dict)
+        self.assertIn("trop_mam4", str(valerr.exception))
+        self.assertIn("available: none", str(valerr.exception))
+
+    def test_config_ccpp_chem_mech_set_single_compiled(self):
+
+        """
+        With 1 compiled mechanism, UNSET defaults to it, '' disables it,
+        and a matching name sets both namelist and XML attribute.
+        """
+
+        self.test_config_cam.create_config("compiled_chem_mechanisms",
+                                           "Compiled mechanisms", ["trop_mam4"],
+                                           valid_list_type="str")
+        cam_nml_attr_dict = {}
+
+        # Omitted -> defaults to the sole compiled mechanism
+        nl_dict = {'chem_mechanism': {'values': 'UNSET'}}
+        self.test_config_cam.ccpp_chem_mech_set(cam_nml_attr_dict, nl_dict)
+        self.assertEqual(nl_dict['chem_mechanism']['values'], "trop_mam4")
+        self.assertEqual(cam_nml_attr_dict['chem_mechanism'], "trop_mam4")
+
+        # Explicit '' overrides to nochem
+        nl_dict = {'chem_mechanism': {'values': "''"}}
+        self.test_config_cam.ccpp_chem_mech_set(cam_nml_attr_dict, nl_dict)
+        self.assertEqual(nl_dict['chem_mechanism']['values'], "")
+        self.assertEqual(cam_nml_attr_dict['chem_mechanism'], "")
+
+        # Non-matching mechanism -> error
+        nl_dict = {'chem_mechanism': {'values': "'ghg_mam4'"}}
+        with self.assertRaises(CamConfigValError) as valerr:
+            self.test_config_cam.ccpp_chem_mech_set(cam_nml_attr_dict, nl_dict)
+        self.assertIn("ghg_mam4", str(valerr.exception))
+        self.assertIn("available: trop_mam4", str(valerr.exception))
+
+    def test_config_ccpp_chem_mech_set_multi_compiled(self):
+
+        """
+        With >1 compiled mechanisms, UNSET raises an error requiring explicit
+        selection (including '' for nochem), while a valid selection sets
+        the chem_mechanism XML attribute.
+        """
+
+        self.test_config_cam.create_config(
+            "compiled_chem_mechanisms", "Compiled mechanisms",
+            ["ghg_mam4", "trop_mam4", "trop_strat_mam5_t1s1"],
+            valid_list_type="str")
+        cam_nml_attr_dict = {}
+
+        # Omitted -> error
+        nl_dict = {'chem_mechanism': {'values': 'UNSET'}}
+        with self.assertRaises(CamConfigValError) as valerr:
+            self.test_config_cam.ccpp_chem_mech_set(cam_nml_attr_dict, nl_dict)
+        self.assertIn("No 'chem_mechanism' variable is present in user_nl_cam",
+                      str(valerr.exception))
+
+        # Valid selection -> sets namelist and XML attribute
+        nl_dict = {'chem_mechanism': {'values': "'ghg_mam4'"}}
+        self.test_config_cam.ccpp_chem_mech_set(cam_nml_attr_dict, nl_dict)
+        self.assertEqual(nl_dict['chem_mechanism']['values'], "ghg_mam4")
+        self.assertEqual(cam_nml_attr_dict['chem_mechanism'], "ghg_mam4")
+
+        # Explicit '' -> allowed (nochem)
+        nl_dict = {'chem_mechanism': {'values': "''"}}
+        self.test_config_cam.ccpp_chem_mech_set(cam_nml_attr_dict, nl_dict)
+        self.assertEqual(nl_dict['chem_mechanism']['values'], "")
+        self.assertEqual(cam_nml_attr_dict['chem_mechanism'], "")
 
     #+++++++++++++++++++++++++++++++++++++++++++
     #Check that _add_xml_nml_file works properly

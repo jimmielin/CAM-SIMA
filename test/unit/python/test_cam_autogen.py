@@ -58,6 +58,8 @@ from cam_autogen import CamAutoGenError
 from cam_autogen import _update_file, _find_schemes_in_sdf
 from cam_autogen import _find_metadata_files, generate_registry
 from cam_autogen import generate_physics_suites, generate_init_routines
+from cam_autogen import _discover_chem_mechanisms, _parse_chem_mechanisms
+from cam_autogen import _render_chem_mechanism_registry_sub, _setup_chem_mechanisms
 
 #Import necessary CCPP framework functions:
 from parse_tools import read_xml_file
@@ -586,7 +588,7 @@ class CamAutoGenTestRoutine(unittest.TestCase):
         expected_results = ([f'{self.test_bldroot}'+os.sep+'ccpp_physics',
                              f'{self.test_bldroot}'+os.sep+'ccpp'], False,
                              f'{self.test_bldroot}'+os.sep+'ccpp'+os.sep+'ccpp_datatable.xml',
-                             [], None, {"temp_adjust"})
+                             [], None, {"temp_adjust"}, [])
 
         #Run physics suite generation function:
         gen_results = generate_physics_suites(self.test_cache, "UNSET", "cam", "simple",
@@ -688,6 +690,105 @@ class CamAutoGenTestRoutine(unittest.TestCase):
 
         #Check that the output path matches what is expected:
         self.assertEqual(gen_path, expected_path)
+
+    #+++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    #Tests for gas-phase chemistry mechanism staging helpers
+    #+++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+    def _make_fake_chem_tree(self):
+        """Create a minimal fake schemes/chemistry tree under test_bldroot."""
+        schemes_dir = os.path.join(self.test_bldroot, "fake_schemes")
+        chem_dir = os.path.join(schemes_dir, "chemistry")
+        for mech in ("alpha_mech", "beta_mech"):
+            pp_dir = os.path.join(chem_dir, "mechanisms", f"pp_{mech}")
+            os.makedirs(pp_dir, exist_ok=True)
+            for fname in (f"{mech}_chem_mechanism.F90", f"{mech}_mo_setrxt.F90"):
+                with open(os.path.join(pp_dir, fname), "w", encoding="utf-8") as fh:
+                    fh.write(f"! fake {fname}\n")
+        mozart_dir = os.path.join(chem_dir, "mozart")
+        os.makedirs(mozart_dir, exist_ok=True)
+        with open(os.path.join(mozart_dir, "mo_jpl.F90"), "w", encoding="utf-8") as fh:
+            fh.write("! fake mo_jpl\n")
+        return schemes_dir
+
+    def test_parse_chem_mechanisms(self):
+        """Check empty, none, all, single, comma/semicolon lists, and error handling."""
+        avail = {"alpha_mech": "/p/alpha", "beta_mech": "/p/beta"}
+        self.assertEqual(_parse_chem_mechanisms("", avail), [])
+        self.assertEqual(_parse_chem_mechanisms("none", avail), [])
+        self.assertEqual(_parse_chem_mechanisms("NONE", avail), [])
+        self.assertEqual(_parse_chem_mechanisms("all", avail), ["alpha_mech", "beta_mech"])
+        self.assertEqual(_parse_chem_mechanisms("alpha_mech", avail), ["alpha_mech"])
+        self.assertEqual(_parse_chem_mechanisms("beta_mech, alpha_mech", avail),
+                         ["beta_mech", "alpha_mech"])
+        self.assertEqual(_parse_chem_mechanisms("alpha_mech;beta_mech;alpha_mech", avail),
+                         ["alpha_mech", "beta_mech"])
+        with self.assertRaises(CamAutoGenError) as autoerr:
+            _parse_chem_mechanisms("alpha_mech,bogus_mech", avail)
+        self.assertIn("bogus_mech", str(autoerr.exception))
+
+    def test_setup_chem_mechanisms_staging_and_pruning(self):
+        """Check staging for nochem, single, all, and pruning when selection shrinks."""
+        schemes_dir = self._make_fake_chem_tree()
+
+        # 1. Empty / nochem: only registry submodule, no pp_* or mo_jpl
+        mech_dir, compiled = _setup_chem_mechanisms("", schemes_dir, self.test_bldroot)
+        self.assertEqual(compiled, [])
+        self.assertEqual(sorted(os.listdir(mech_dir)), ["chem_mechanism_registry_sub.F90"])
+        with open(os.path.join(mech_dir, "chem_mechanism_registry_sub.F90"),
+                  "r", encoding="utf-8") as fh:
+            sub_src = fh.read()
+        self.assertIn("available: none", sub_src)
+        self.assertNotIn("use ", sub_src)
+
+        # 2. All mechanisms: stages both packages + mo_jpl + registry submodule
+        mech_dir, compiled = _setup_chem_mechanisms("all", schemes_dir, self.test_bldroot)
+        self.assertEqual(compiled, ["alpha_mech", "beta_mech"])
+        self.assertEqual(sorted(os.listdir(mech_dir)), [
+            "alpha_mech_chem_mechanism.F90",
+            "alpha_mech_mo_setrxt.F90",
+            "beta_mech_chem_mechanism.F90",
+            "beta_mech_mo_setrxt.F90",
+            "chem_mechanism_registry_sub.F90",
+            "mo_jpl.F90",
+        ])
+        with open(os.path.join(mech_dir, "chem_mechanism_registry_sub.F90"),
+                  "r", encoding="utf-8") as fh:
+            sub_src = fh.read()
+        self.assertIn("case( 'alpha_mech' )", sub_src)
+        self.assertIn("case( 'beta_mech' )", sub_src)
+
+        # 3. Shrink to single mechanism: prunes beta_mech files cleanly
+        mech_dir, compiled = _setup_chem_mechanisms("alpha_mech", schemes_dir, self.test_bldroot)
+        self.assertEqual(compiled, ["alpha_mech"])
+        self.assertEqual(sorted(os.listdir(mech_dir)), [
+            "alpha_mech_chem_mechanism.F90",
+            "alpha_mech_mo_setrxt.F90",
+            "chem_mechanism_registry_sub.F90",
+            "mo_jpl.F90",
+        ])
+
+        # 4. Shrink back to nochem: prunes alpha_mech and mo_jpl
+        mech_dir, compiled = _setup_chem_mechanisms("none", schemes_dir, self.test_bldroot)
+        self.assertEqual(compiled, [])
+        self.assertEqual(sorted(os.listdir(mech_dir)), ["chem_mechanism_registry_sub.F90"])
+
+    def test_render_chem_mechanism_registry_sub_line_lengths(self):
+        """Ensure rendered submodule stays under Fortran's 132-char line limit."""
+        many = [f"very_long_mechanism_name_{i:02d}" for i in range(12)]
+        src = _render_chem_mechanism_registry_sub(many)
+        for line in src.splitlines():
+            self.assertLessEqual(len(line), 132, f"Line too long ({len(line)}): {line}")
+
+    def test_discover_chem_mechanisms(self):
+        """Discover pp_<name> dirs containing <name>_chem_mechanism.F90 only."""
+        schemes_dir = self._make_fake_chem_tree()
+        mech_root = os.path.join(schemes_dir, "chemistry", "mechanisms")
+        # Directory without <name>_chem_mechanism.F90 should be ignored
+        os.makedirs(os.path.join(mech_root, "pp_incomplete"), exist_ok=True)
+        os.makedirs(os.path.join(mech_root, "not_a_pp_dir"), exist_ok=True)
+        discovered = _discover_chem_mechanisms(mech_root)
+        self.assertEqual(sorted(discovered.keys()), ["alpha_mech", "beta_mech"])
 
 #################################################
 #Run unit tests if this script is called directly
