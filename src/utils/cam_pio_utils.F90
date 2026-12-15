@@ -444,9 +444,9 @@ CONTAINS
    end subroutine cam_pio_find_var_single
 
    !===========================================================================
-   subroutine cam_pio_find_var_array(ncid, var_names, found_name, varid, found)
+   subroutine cam_pio_find_var_array(ncid, var_names, found_name, varid, found, horiz_dim_len)
       use pio,           only: file_desc_t, var_desc_t
-      use pio,           only: PIO_inq_varid, PIO_NOERR
+      use pio,           only: PIO_inq_varid, PIO_NOERR, PIO_MAX_VAR_DIMS
       use pio,           only: PIO_seterrorhandling, PIO_BCAST_ERROR
 
       ! Find a dimension on <file> from the list in <dim_names>
@@ -461,12 +461,19 @@ CONTAINS
       character(len=*),  intent(out)   :: found_name
       type(var_desc_t),  intent(out)   :: varid
       logical,           intent(out)   :: found
+      ! When present, only accept a variable whose leading dimension (or
+      ! leading two dimensions, for structured lon/lat layouts) spans this
+      ! many horizontal points:
+      integer, optional, intent(in)    :: horiz_dim_len
 
       ! Local variables
       integer                          :: ret     ! PIO return value
       integer                          :: err_handling
       integer                          :: index
       integer                          :: num_vars
+      integer                          :: ndims
+      integer                          :: dimids(PIO_MAX_VAR_DIMS)
+      integer                          :: dimlens(PIO_MAX_VAR_DIMS)
 
       ! We will handle errors for this routine
       call PIO_seterrorhandling(ncid, PIO_BCAST_ERROR, oldmethod=err_handling)
@@ -476,6 +483,26 @@ CONTAINS
       do index = 1, num_vars
          ret = PIO_inq_varid(ncid, trim(var_names(index)), varid)
          found = (ret == PIO_NOERR)
+         if (found .and. present(horiz_dim_len)) then
+            ! The same file can carry another grid's copy of a quantity
+            ! (e.g. GLL dynamics columns in an SE initial file beside the
+            ! physics grid); such a variable must be treated as absent
+            ! rather than read onto the wrong grid.
+            call cam_pio_var_info(ncid, varid, ndims, dimids, dimlens,        &
+                 varname=var_names(index))
+            found = (ndims >= 1) .and. (dimlens(1) == horiz_dim_len)
+            if ((.not. found) .and. (ndims >= 2)) then
+               ! Structured (lon, lat) layout:
+               found = (dimlens(1) * dimlens(2) == horiz_dim_len)
+            end if
+            if ((.not. found) .and. masterproc) then
+               write(iulog, '(4a,i0,a,i0,a)') 'cam_pio_find_var: ',           &
+                    trim(var_names(index)), ' is on the file but not on the', &
+                    ' requested grid; treating as absent (file leading dim = ', &
+                    dimlens(1), ', requested horizontal size = ',             &
+                    horiz_dim_len, ')'
+            end if
+         end if
          if (found) then
             found_name = var_names(index)
             exit
