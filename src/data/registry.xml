@@ -2779,14 +2779,6 @@
       <initial_value>0._kind_phys</initial_value>
       <ic_file_input_names>CONCLD pbuf_CONCLD</ic_file_input_names>
     </variable>
-    <variable local_name="concld_old"
-              standard_name="convective_cloud_area_fraction_on_previous_timestep"
-              units="fraction" type="real" kind="kind_phys"
-              allocatable="allocatable">
-      <dimensions>horizontal_dimension vertical_layer_dimension</dimensions>
-      <initial_value>0.0_kind_phys</initial_value>
-      <ic_file_input_names>pbuf_CONCLD</ic_file_input_names>
-    </variable>
     <variable local_name="qsout"
               standard_name="snow_mixing_ratio_wrt_moist_air_and_condensed_water_of_new_state"
               units="kg kg-1" type="real" kind="kind_phys"
