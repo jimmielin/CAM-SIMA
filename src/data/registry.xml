@@ -2056,6 +2056,15 @@
       <!-- only true for UW shallow scheme. set by scheme init. -->
       <initial_value>.false.</initial_value>
     </variable>
+
+    <!-- Macrophysics configuration flag consumed by PUMAS (remove_supersat). -->
+    <variable local_name="do_clubb_sgs"
+              standard_name="do_clubb"
+              units="flag" type="logical">
+      <long_name>Flag indicating whether CLUBB is being used in the suite or not</long_name>
+      <!-- false unless a CLUBB scheme (or clubb_stub) in the suite sets it at register. -->
+      <initial_value>.false.</initial_value>
+    </variable>
     <variable local_name="shfrc"
               standard_name="shallow_convective_cloud_area_fraction_from_shallow_convection"
               units="fraction" type="real" kind="kind_phys"
