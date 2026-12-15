@@ -62,6 +62,11 @@
     <lname>HIST_CAM40_CLM60%SP_CICE%PRES_DOCN%DOM_MOSART_SGLC_SWAV</lname>
   </compset>
 
+  <compset>
+    <alias>FHIST_C5</alias>
+    <lname>HIST_CAM50_CLM60%SP_CICE%PRES_DOCN%DOM_MOSART_SGLC_SWAV</lname>
+  </compset>
+
   <!-- Aquaplanet compsets -->
 
   <compset>
