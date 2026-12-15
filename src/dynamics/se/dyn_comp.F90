@@ -1371,9 +1371,10 @@ subroutine read_inidat(dyn_in)
    use cam_grid_support,     only: cam_grid_get_lonvals, cam_grid_dimensions, max_hcoordname_len
    use inic_analytic,        only: analytic_ic_active, analytic_ic_set_ic
    use cam_initfiles,        only: pertlim, initial_file_get_id, topo_file_get_id
-   use cam_constituents,     only: num_advected, const_name
+   use cam_constituents,     only: num_advected, const_name, const_diag_name
    use cam_constituents,     only: const_is_water_species, const_qmin, const_is_wet
    use cam_constituents,     only: const_mark_as_initialized
+   use string_utils,         only: to_upper
    use dyn_tests_utils,      only: vcoord=>vc_dry_pressure
 
    !This should eventually be replaced with the "const_diag_name" function from "cam_constituents".
@@ -1797,6 +1798,21 @@ subroutine read_inidat(dyn_in)
                exit input_var_loop
             end if
          end do input_var_loop
+      end if
+
+      ! Runtime constituents register framework-lowercased standard names,
+      ! but netCDF variable names are case-sensitive and CAM initial files
+      ! carry the constituent's original spelling (e.g. CFC12 for cfc12).
+      ! When the name resolved above is not on the file, fall back to the
+      ! constituent diagnostic name, then the all-uppercase spelling,
+      ! matching the name variants the physics-grid constituent read tries.
+      if (.not. dyn_field_exists(fh_ini, trim(const_ic_name(m_cnst)), required=.false.)) then
+         if (dyn_field_exists(fh_ini, &
+              trim(const_diag_name(advected_constituent_index(m_cnst))), required=.false.)) then
+            const_ic_name(m_cnst) = const_diag_name(advected_constituent_index(m_cnst))
+         else if (dyn_field_exists(fh_ini, trim(to_upper(std_name)), required=.false.)) then
+            const_ic_name(m_cnst) = trim(to_upper(std_name))
+         end if
       end if
    end do
    !-------------
