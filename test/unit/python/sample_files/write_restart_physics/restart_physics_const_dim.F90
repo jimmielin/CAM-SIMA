@@ -184,7 +184,7 @@ contains
       do constituent_idx = 1, num_constituents
          call const_props(constituent_idx)%is_advected(advected)
          if (.not. advected) then
-            call cam_grid_write_dist_array(file, grid_decomp, [dims(1), dims(2)], field_shape, field_data_ptr(:,:,constituent_idx), &
+            call cam_grid_write_dist_array(file, grid_decomp, [dims(1), dims(2)], field_shape(1:2), field_data_ptr(:,:,constituent_idx), &
                 cnst_desc(nonadvected_idx))
             nonadvected_idx = nonadvected_idx + 1
          end if

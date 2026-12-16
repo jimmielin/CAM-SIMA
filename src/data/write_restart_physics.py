@@ -346,9 +346,13 @@ def write_write_restart_physics(outfile, required_vars, constituent_dimmed_vars,
     outfile.blank_line()
 
     outfile.comment("Local variables", 2)
+    # field_shape must hold the largest restart-variable rank; rank-sized
+    # slices are passed per call so lower-rank writes see exact shapes.
+    max_rank = max([len(value['dims']) for value in required_vars.values()], default=2)
+    max_rank = max(max_rank, 2)
     outfile.write(f"integer                          :: dims({len(dimensions_dict)})", 2)
     outfile.write("integer                          :: grid_decomp", 2)
-    outfile.write("integer                          :: field_shape(2)", 2)
+    outfile.write(f"integer                          :: field_shape({max_rank})", 2)
     outfile.write("integer                          :: constituent_idx", 2)
     outfile.write("integer                          :: nonadvected_idx", 2)
     outfile.write("logical                          :: advected", 2)
@@ -380,7 +384,7 @@ def write_write_restart_physics(outfile, required_vars, constituent_dimmed_vars,
                     outfile.write(f"field_shape({index + 1}) = size({key}, {index + 1})", 2)
                 # end if
             # end if
-            outfile.write(f"call cam_grid_write_dist_array(file, grid_decomp, {dimstr[:-1]}], field_shape, {key}, {desc_name})", 2)
+            outfile.write(f"call cam_grid_write_dist_array(file, grid_decomp, {dimstr[:-1]}], field_shape(1:{len(value['dims'])}), {key}, {desc_name})", 2)
         # end if
     # end for
 
@@ -413,7 +417,7 @@ def write_write_restart_physics(outfile, required_vars, constituent_dimmed_vars,
     outfile.write("do constituent_idx = 1, num_constituents", 2)
     outfile.write("call const_props(constituent_idx)%is_advected(advected)", 3)
     outfile.write("if (.not. advected) then", 3)
-    outfile.write("call cam_grid_write_dist_array(file, grid_decomp, [dims(1), dims(2)], field_shape, field_data_ptr(:,:,constituent_idx), cnst_desc(nonadvected_idx))", 4)
+    outfile.write("call cam_grid_write_dist_array(file, grid_decomp, [dims(1), dims(2)], field_shape(1:2), field_data_ptr(:,:,constituent_idx), cnst_desc(nonadvected_idx))", 4)
     outfile.write("nonadvected_idx = nonadvected_idx + 1", 4)
     outfile.write("end if", 3)
     outfile.write("end do", 2)
