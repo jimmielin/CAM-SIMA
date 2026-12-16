@@ -858,7 +858,7 @@
     <variable local_name="acprecl"
               standard_name="accumulated_stratiform_precipitation_rate_for_precipitation_efficiency"
               units="m s-1" type="real" kind="kind_phys"
-              allocatable="allocatable">
+              allocatable="allocatable" restart="true">
       <dimensions>horizontal_dimension</dimensions>
       <initial_value>0.0_kind_phys</initial_value>
       <ic_file_input_names>pbuf_ACPRECL</ic_file_input_names>
@@ -866,7 +866,7 @@
     <variable local_name="acgcme"
               standard_name="accumulated_cloud_liquid_condensation_rate_for_precipitation_efficiency"
               units="m s-1" type="real" kind="kind_phys"
-              allocatable="allocatable">
+              allocatable="allocatable" restart="true">
       <dimensions>horizontal_dimension</dimensions>
       <initial_value>0.0_kind_phys</initial_value>
       <ic_file_input_names>pbuf_ACGCME</ic_file_input_names>
@@ -874,7 +874,7 @@
     <variable local_name="acnum"
               standard_name="number_of_timesteps_accumulated_for_precipitation_efficiency"
               units="count" type="real" kind="kind_phys"
-              allocatable="allocatable">
+              allocatable="allocatable" restart="true">
       <dimensions>horizontal_dimension</dimensions>
       <initial_value>0.0_kind_phys</initial_value>
       <ic_file_input_names>pbuf_ACNUM</ic_file_input_names>
@@ -2080,7 +2080,7 @@
     <variable local_name="cush"
               standard_name="shallow_convective_scale_height"
               units="m" type="real" kind="kind_phys"
-              allocatable="allocatable">
+              allocatable="allocatable" restart="true">
       <dimensions>horizontal_dimension</dimensions>
       <initial_value>0.0_kind_phys</initial_value>
       <ic_file_input_names>pbuf_cush</ic_file_input_names>
@@ -2124,7 +2124,7 @@
     <variable local_name="iccwat"
               standard_name="cloud_ice_mixing_ratio_wrt_moist_air_and_condensed_water_on_previous_timestep"
               units="kg kg-1" type="real" kind="kind_phys"
-              allocatable="allocatable">
+              allocatable="allocatable" restart="true">
       <dimensions>horizontal_dimension vertical_layer_dimension</dimensions>
       <!-- set to negative if not read from the snapshot. -->
       <initial_value>-1.0_kind_phys</initial_value>
@@ -2133,7 +2133,7 @@
     <variable local_name="nlwat"
               standard_name="mass_number_concentration_of_cloud_liquid_water_droplets_in_moist_air_and_condensed_water_on_previous_timestep"
               units="kg-1" type="real" kind="kind_phys"
-              allocatable="allocatable">
+              allocatable="allocatable" restart="true">
       <dimensions>horizontal_dimension vertical_layer_dimension</dimensions>
       <!-- set to negative if not read from the snapshot. -->
       <initial_value>-1.0_kind_phys</initial_value>
@@ -2142,7 +2142,7 @@
     <variable local_name="niwat"
               standard_name="mass_number_concentration_of_cloud_ice_water_crystals_in_moist_air_and_condensed_water_on_previous_timestep"
               units="kg-1" type="real" kind="kind_phys"
-              allocatable="allocatable">
+              allocatable="allocatable" restart="true">
       <dimensions>horizontal_dimension vertical_layer_dimension</dimensions>
       <!-- set to negative if not read from the snapshot. -->
       <initial_value>-1.0_kind_phys</initial_value>
@@ -2154,7 +2154,7 @@
     <variable local_name="concld_old"
               standard_name="convective_cloud_area_fraction_on_previous_timestep"
               units="fraction" type="real" kind="kind_phys"
-              allocatable="allocatable">
+              allocatable="allocatable" restart="true">
       <dimensions>horizontal_dimension vertical_layer_dimension</dimensions>
       <initial_value>0.0_kind_phys</initial_value>
       <ic_file_input_names>pbuf_CONCLD</ic_file_input_names>
@@ -2165,7 +2165,7 @@
     <variable local_name="CC_T"
               standard_name="tendency_of_air_temperature_due_to_microphysics"
               units="K s-1" type="real" kind="kind_phys"
-              allocatable="allocatable">
+              allocatable="allocatable" restart="true">
       <dimensions>horizontal_dimension vertical_layer_dimension</dimensions>
       <initial_value>0.0_kind_phys</initial_value>
       <ic_file_input_names>pbuf_CC_T</ic_file_input_names>
@@ -2173,7 +2173,7 @@
     <variable local_name="CC_qv"
               standard_name="tendency_of_water_vapor_mixing_ratio_wrt_moist_air_and_condensed_water_due_to_microphysics"
               units="kg kg-1 s-1" type="real" kind="kind_phys"
-              allocatable="allocatable">
+              allocatable="allocatable" restart="true">
       <dimensions>horizontal_dimension vertical_layer_dimension</dimensions>
       <initial_value>0.0_kind_phys</initial_value>
       <ic_file_input_names>pbuf_CC_qv</ic_file_input_names>
@@ -2181,7 +2181,7 @@
     <variable local_name="CC_ql"
               standard_name="tendency_of_cloud_liquid_water_mixing_ratio_wrt_moist_air_and_condensed_water_due_to_microphysics"
               units="kg kg-1 s-1" type="real" kind="kind_phys"
-              allocatable="allocatable">
+              allocatable="allocatable" restart="true">
       <dimensions>horizontal_dimension vertical_layer_dimension</dimensions>
       <initial_value>0.0_kind_phys</initial_value>
       <ic_file_input_names>pbuf_CC_ql</ic_file_input_names>
@@ -2189,7 +2189,7 @@
     <variable local_name="CC_qi"
               standard_name="tendency_of_cloud_ice_mixing_ratio_wrt_moist_air_and_condensed_water_due_to_microphysics"
               units="kg kg-1 s-1" type="real" kind="kind_phys"
-              allocatable="allocatable">
+              allocatable="allocatable" restart="true">
       <dimensions>horizontal_dimension vertical_layer_dimension</dimensions>
       <initial_value>0.0_kind_phys</initial_value>
       <ic_file_input_names>pbuf_CC_qi</ic_file_input_names>
@@ -2197,7 +2197,7 @@
     <variable local_name="CC_nl"
               standard_name="tendency_of_cloud_liquid_water_number_concentration_due_to_microphysics"
               units="kg-1 s-1" type="real" kind="kind_phys"
-              allocatable="allocatable">
+              allocatable="allocatable" restart="true">
       <dimensions>horizontal_dimension vertical_layer_dimension</dimensions>
       <initial_value>0.0_kind_phys</initial_value>
       <ic_file_input_names>pbuf_CC_nl</ic_file_input_names>
@@ -2205,7 +2205,7 @@
     <variable local_name="CC_ni"
               standard_name="tendency_of_cloud_ice_number_concentration_due_to_microphysics"
               units="kg-1 s-1" type="real" kind="kind_phys"
-              allocatable="allocatable">
+              allocatable="allocatable" restart="true">
       <dimensions>horizontal_dimension vertical_layer_dimension</dimensions>
       <initial_value>0.0_kind_phys</initial_value>
       <ic_file_input_names>pbuf_CC_ni</ic_file_input_names>
@@ -2213,7 +2213,7 @@
     <variable local_name="CC_qlst"
               standard_name="tendency_of_incloud_cloud_liquid_water_mixing_ratio_wrt_moist_air_and_condensed_water_due_to_microphysics"
               units="kg kg-1 s-1" type="real" kind="kind_phys"
-              allocatable="allocatable">
+              allocatable="allocatable" restart="true">
       <dimensions>horizontal_dimension vertical_layer_dimension</dimensions>
       <initial_value>0.0_kind_phys</initial_value>
       <ic_file_input_names>pbuf_CC_qlst</ic_file_input_names>
