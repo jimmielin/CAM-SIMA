@@ -28,7 +28,7 @@ module cam_hist_restart
     !
     !   The size of these parameters should match the assignments in restart_vars_setnames and restart_dims_setnames below
     !
-    integer, parameter :: num_restart_vars = 21
+    integer, parameter :: num_restart_vars = 23
     integer, parameter :: num_restart_dims = 10
     type(restart_variable_t)  :: restart_vars(num_restart_vars)
     type(restart_dimension_t) :: restart_dims(num_restart_dims)
@@ -105,6 +105,8 @@ contains
       integer :: num_fields(size(hist_configs))
       integer :: num_frames(size(hist_configs))
       integer :: max_frames(size(hist_configs))
+      integer :: last_month(size(hist_configs))
+      integer :: last_year(size(hist_configs))
       integer :: ndims(max_num_fields)
       integer :: decomp(max_num_fields, size(hist_configs))
       integer :: num_levels(max_num_fields, size(hist_configs))
@@ -160,6 +162,10 @@ contains
           num_frames(idx) = hist_configs(idx)%get_num_samples()
           ! Get the maximum number of samples written to the hist file
           max_frames(idx) = hist_configs(idx)%max_frame()
+          ! Get the month/year write clocks so month/year-frequency volumes
+          ! keep their schedule across a restart
+          last_month(idx) = hist_configs(idx)%get_last_month_written()
+          last_year(idx) = hist_configs(idx)%get_last_year_written()
           ! Get the file names
           current_files(idx,:) = hist_configs(idx)%get_filenames()
           ! Get the precision
@@ -210,6 +216,10 @@ contains
             ierr = pio_put_var(restart_file, restart_vars(idx)%vdesc, num_frames)
          case ('max_frames')
             ierr = pio_put_var(restart_file, restart_vars(idx)%vdesc, max_frames)
+         case ('last_month_written')
+            ierr = pio_put_var(restart_file, restart_vars(idx)%vdesc, last_month)
+         case ('last_year_written')
+            ierr = pio_put_var(restart_file, restart_vars(idx)%vdesc, last_year)
          case ('current_file_name')
             ierr = pio_put_var(restart_file, restart_vars(idx)%vdesc, current_files)
          case ('precision')
@@ -251,6 +261,8 @@ contains
       ! Read history fields from the .r. file
       use pio,            only: file_desc_t, pio_inq_varid, pio_seterrorhandling, pio_get_var
       use pio,            only: PIO_BCAST_ERROR, pio_inq_dimid, PIO_INTERNAL_ERROR, pio_inq_dimlen
+      use pio,            only: PIO_NOERR
+      use time_manager,   only: get_curr_date
       use cam_hist_file,  only: hist_file_t, hfile_type_restart
       use cam_abortutils, only: endrun, check_allocate
       use cam_logfile,    only: iulog
@@ -275,6 +287,9 @@ contains
       integer, allocatable :: has_rh_int(:)
       integer, allocatable :: num_fields(:)
       integer, allocatable :: max_frames(:)
+      integer, allocatable :: last_month(:)
+      integer, allocatable :: last_year(:)
+      integer :: cur_yr, cur_mon, cur_day, cur_ncsec
       integer, allocatable :: ndims(:)
       integer, allocatable :: decomp(:,:)
       integer, allocatable :: num_levels(:,:)
@@ -405,11 +420,41 @@ contains
       allocate(restart_file_paths(num_configs), stat=ierr, errmsg=errmsg)
       call check_allocate(ierr, subname, 'restart_file_paths', file=__FILE__, &
             line=__LINE__-1, errmsg=errmsg)
+      allocate(last_month(num_configs), stat=ierr, errmsg=errmsg)
+      call check_allocate(ierr, subname, 'last_month', file=__FILE__, &
+            line=__LINE__-1, errmsg=errmsg)
+      allocate(last_year(num_configs), stat=ierr, errmsg=errmsg)
+      call check_allocate(ierr, subname, 'last_year', file=__FILE__, &
+            line=__LINE__-1, errmsg=errmsg)
+
+      ! Fallback for restart files written before the month/year write clocks
+      ! were persisted: start them at the restart date. Exact for 1-month and
+      ! 1-year frequencies; a multi-month/year schedule restarting mid-interval
+      ! shifts to count from the restart date.
+      call get_curr_date(cur_yr, cur_mon, cur_day, cur_ncsec)
+      last_month(:) = cur_mon
+      last_year(:) = cur_yr
 
       ! Loop over the restart vars and read them from the file
       do idx = 1, num_restart_vars
          ! Confirm the variable is on the .r. file
+         call pio_seterrorhandling(restart_file, PIO_BCAST_ERROR)
          ierr = pio_inq_varid(restart_file, restart_vars(idx)%var_name, vdesc)
+         call pio_seterrorhandling(restart_file, PIO_INTERNAL_ERROR)
+         if (ierr /= PIO_NOERR) then
+            select case(trim(restart_vars(idx)%var_name))
+            case ('last_month_written', 'last_year_written')
+               ! Restart file predates these variables; keep the restart-date fallback
+               if (masterproc) then
+                  write(iulog,*) subname, ': NOTE: ', trim(restart_vars(idx)%var_name), &
+                       ' not on restart file; month/year-frequency write schedule restarts from the current date'
+               end if
+               cycle
+            case default
+               call endrun(subname//': history restart variable '// &
+                    trim(restart_vars(idx)%var_name)//' not found on restart file')
+            end select
+         end if
          select case(trim(restart_vars(idx)%var_name))
          case ('has_rh_file')
             ierr = pio_get_var(restart_file, vdesc, has_rh_int)
@@ -426,6 +471,10 @@ contains
             ierr = pio_get_var(restart_file, vdesc, num_frames)
          case('max_frames')
             ierr = pio_get_var(restart_file, vdesc, max_frames)
+         case('last_month_written')
+            ierr = pio_get_var(restart_file, vdesc, last_month)
+         case('last_year_written')
+            ierr = pio_get_var(restart_file, vdesc, last_year)
          case('current_file_name')
             ierr = pio_get_var(restart_file, vdesc, current_files)
          case('precision')
@@ -528,6 +577,11 @@ contains
 
          ! Overwrite current stats from restart file
          call hist_configs(idx)%overwrite_restart_info(num_frames(idx), current_files(idx,:), beg_time(idx))
+
+         ! Restore the month/year write clocks (otherwise month/year-frequency
+         ! volumes never match their write condition again after a restart)
+         call hist_configs(idx)%set_last_month_written(last_month(idx))
+         call hist_configs(idx)%set_last_year_written(last_year(idx))
 
          call rest_config%reset()
 
@@ -693,6 +747,18 @@ contains
       restart_vars(rvar_index)%number_of_dimensions = 2
       restart_vars(rvar_index)%dimension_ids(1) = max_string_len_dim_ind
       restart_vars(rvar_index)%dimension_ids(2) = num_configs_dim_ind
+
+      rvar_index = rvar_index + 1
+      restart_vars(rvar_index)%var_name = 'last_month_written'
+      restart_vars(rvar_index)%var_type = pio_int
+      restart_vars(rvar_index)%number_of_dimensions = 1
+      restart_vars(rvar_index)%dimension_ids(1) = num_configs_dim_ind
+
+      rvar_index = rvar_index + 1
+      restart_vars(rvar_index)%var_name = 'last_year_written'
+      restart_vars(rvar_index)%var_type = pio_int
+      restart_vars(rvar_index)%number_of_dimensions = 1
+      restart_vars(rvar_index)%dimension_ids(1) = num_configs_dim_ind
 
    end subroutine set_restart_variable_names
 
