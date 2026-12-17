@@ -245,14 +245,12 @@ contains
       ! Read and regrid the soil erodibility factor for dust emissions
       call soil_erodibility_read_file()
 
-      ! TEMPORARY:  Prescribe realistic but inaccurate physical quantities
-      ! necessary for MUSICA that are currently unavailable in CAM-SIMA.
+      ! TEMPORARY:  Set up the placeholder initial concentrations of the
+      ! MUSICA suite species, which have no initial-condition data yet.
       !
-      ! Remove this when MUSICA input data are available from CAM-SIMA or
-      ! other physics schemes.
+      ! Remove this when MUSICA species are initialized from data.
       constituent_properties => cam_model_const_properties()
-      call musica_ccpp_dependencies_init(columns_on_task, pver, &
-           constituent_properties, phys_suite_name)
+      call musica_ccpp_dependencies_init(constituent_properties, phys_suite_name)
 
       ! Initialize orbital data
       call orbital_data_init(columns_on_task)
