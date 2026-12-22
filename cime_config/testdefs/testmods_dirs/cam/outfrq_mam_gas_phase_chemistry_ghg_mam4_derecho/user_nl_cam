@@ -100,4 +100,4 @@ hist_add_inst_fields;h1: H2O2_CHMP,H2O2_CHML,SO2_CHMP,SO2_CHML,H2SO4_CHMP,H2SO4_
 hist_add_inst_fields;h1: DMS_CHMP,DMS_CHML,SOAG_CHMP,SOAG_CHML,SOAE_CHMP,SOAE_CHML
 hist_add_inst_fields;h1: bc_a1_XFRC,bc_a4_XFRC,H2O_XFRC,num_a1_XFRC,num_a2_XFRC,num_a4_XFRC
 hist_add_inst_fields;h1: pom_a1_XFRC,pom_a4_XFRC,SO2_XFRC,so4_a1_XFRC,so4_a2_XFRC
-hist_add_inst_fields;h1: CFC11STAR,CFC11STAR0,CFC11EQ_LBC
+hist_add_inst_fields;h1: CFC11STAR0,CFC11EQ_LBC

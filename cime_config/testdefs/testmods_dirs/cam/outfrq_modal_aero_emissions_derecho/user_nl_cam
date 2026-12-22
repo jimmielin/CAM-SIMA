@@ -21,6 +21,7 @@ ncdata_check_exclude = 'cam_in_cflx_num_a1', 'cam_in_cflx_num_a2', 'cam_in_cflx_
 ! read dust and seasalt parameters:
 dust_emis_fact=1.75D0
 seasalt_emis_scale=1.00D0
+zender_soil_erod_from_atm = .true.
 soil_erod_file = '${DIN_LOC_ROOT}/atm/cam/dst/dst_source2x2tunedcam6-2x2-04062017.nc'
 
 ! history
