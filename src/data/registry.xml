@@ -823,6 +823,11 @@
       <!-- Keep O3 first: constituent-dimensioned snapshot fields use the first entry as suffix -->
       <ic_file_input_names>O3 ozone pbuf_ozone</ic_file_input_names>
     </variable>
+    <variable local_name="O3RAD"
+	      standard_name="O3RAD"
+	      units="kg kg-1" type="real" constituent="true">
+      <ic_file_input_names>O3RAD ozone pbuf_ozone</ic_file_input_names>
+    </variable>
 
     <!-- temporaries from pbuf for snapshot usage. -->
     <variable local_name="ast"
