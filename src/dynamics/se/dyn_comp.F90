@@ -1443,6 +1443,7 @@ subroutine read_inidat(dyn_in)
 
    character(len=cl), allocatable   :: const_ic_name(:)
    character(len=cl)                :: std_name
+   character(len=cl)                :: diag_name
    integer                          :: const_ic_names_idx
 
    ! fvm vars
@@ -1804,14 +1805,18 @@ subroutine read_inidat(dyn_in)
       ! but netCDF variable names are case-sensitive and CAM initial files
       ! carry the constituent's original spelling (e.g. CFC12 for cfc12).
       ! When the name resolved above is not on the file, fall back to the
-      ! constituent diagnostic name, then the all-uppercase spelling,
-      ! matching the name variants the physics-grid constituent read tries.
+      ! constituent diagnostic name, which keeps the original spelling.
+      ! Then try the all-uppercase spelling, as the physics-grid constituent read does.
       if (.not. dyn_field_exists(fh_ini, trim(const_ic_name(m_cnst)), required=.false.)) then
-         if (dyn_field_exists(fh_ini, &
-              trim(const_diag_name(advected_constituent_index(m_cnst))), required=.false.)) then
-            const_ic_name(m_cnst) = const_diag_name(advected_constituent_index(m_cnst))
+         diag_name = const_diag_name(advected_constituent_index(m_cnst))
+         ! Not every constituent has a diagnostic name, and a blank name is not a valid file query.
+         if (len_trim(diag_name) == 0) then
+            diag_name = to_upper(std_name)
+         end if
+         if (dyn_field_exists(fh_ini, trim(diag_name), required=.false.)) then
+            const_ic_name(m_cnst) = diag_name
          else if (dyn_field_exists(fh_ini, trim(to_upper(std_name)), required=.false.)) then
-            const_ic_name(m_cnst) = trim(to_upper(std_name))
+            const_ic_name(m_cnst) = to_upper(std_name)
          end if
       end if
    end do
