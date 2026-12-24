@@ -1374,7 +1374,7 @@ subroutine read_inidat(dyn_in)
    use cam_constituents,     only: num_advected, const_name, const_diag_name
    use cam_constituents,     only: const_is_water_species, const_qmin, const_is_wet
    use cam_constituents,     only: const_mark_as_initialized
-   use string_utils,         only: to_upper
+   use string_utils,         only: to_lower, to_upper
    use dyn_tests_utils,      only: vcoord=>vc_dry_pressure
 
    !This should eventually be replaced with the "const_diag_name" function from "cam_constituents".
@@ -1778,7 +1778,7 @@ subroutine read_inidat(dyn_in)
       ! Find input name array index to extract correct input names:
       const_ic_names_idx = -1
       phys_var_loop: do k=1, phys_var_num
-         if(trim(phys_var_stdnames(k)) == trim(std_name)) then
+         if (to_lower(trim(phys_var_stdnames(k))) == to_lower(trim(std_name))) then
             const_ic_names_idx = k
             exit phys_var_loop
          end if
@@ -1805,10 +1805,11 @@ subroutine read_inidat(dyn_in)
       ! fall back to the diagnostic name, then the uppercase standard name.
       if (.not. dyn_field_exists(fh_ini, trim(const_ic_name(m_cnst)), required=.false.)) then
          diag_name = const_diag_name(advected_constituent_index(m_cnst))
-         if (len_trim(diag_name) == 0) then
-            diag_name = to_upper(std_name)
+         found = .false.
+         if (len_trim(diag_name) > 0) then
+            found = dyn_field_exists(fh_ini, trim(diag_name), required=.false.)
          end if
-         if (dyn_field_exists(fh_ini, trim(diag_name), required=.false.)) then
+         if (found) then
             const_ic_name(m_cnst) = diag_name
          else if (dyn_field_exists(fh_ini, trim(to_upper(std_name)), required=.false.)) then
             const_ic_name(m_cnst) = to_upper(std_name)
