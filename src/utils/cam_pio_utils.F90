@@ -461,9 +461,9 @@ CONTAINS
       character(len=*),  intent(out)   :: found_name
       type(var_desc_t),  intent(out)   :: varid
       logical,           intent(out)   :: found
-      ! When present, only accept a variable whose leading dimension (or
-      ! leading two dimensions, for structured lon/lat layouts) spans this
-      ! many horizontal points:
+      ! When present, only accept a variable with a dimension (or leading
+      ! two dimensions, for structured lon/lat layouts) spanning this many
+      ! horizontal points:
       integer, optional, intent(in)    :: horiz_dim_len
 
       ! Local variables
@@ -490,17 +490,20 @@ CONTAINS
             ! rather than read onto the wrong grid.
             call cam_pio_var_info(ncid, varid, ndims, dimids, dimlens,        &
                  varname=var_names(index))
-            found = (ndims >= 1) .and. (dimlens(1) == horiz_dim_len)
+            ! Check every dimension: the field reader accepts files that
+            ! store the vertical dimension ahead of the horizontal one.
+            ! A false match here is harmless, the reader still validates the layout.
+            found = any(dimlens(1:ndims) == horiz_dim_len)
             if ((.not. found) .and. (ndims >= 2)) then
                ! Structured (lon, lat) layout:
                found = (dimlens(1) * dimlens(2) == horiz_dim_len)
             end if
             if ((.not. found) .and. masterproc) then
-               write(iulog, '(4a,i0,a,i0,a)') 'cam_pio_find_var: ',           &
+               write(iulog, '(4a,i0,a,*(1x,i0))') 'cam_pio_find_var: ',       &
                     trim(var_names(index)), ' is on the file but not on the', &
-                    ' requested grid; treating as absent (file leading dim = ', &
-                    dimlens(1), ', requested horizontal size = ',             &
-                    horiz_dim_len, ')'
+                    ' requested grid; treating as absent (requested'//        &
+                    ' horizontal size = ', horiz_dim_len,                     &
+                    '); file dimension sizes:', dimlens(1:ndims)
             end if
          end if
          if (found) then
