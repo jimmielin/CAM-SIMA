@@ -1801,15 +1801,10 @@ subroutine read_inidat(dyn_in)
          end do input_var_loop
       end if
 
-      ! Runtime constituents register framework-lowercased standard names,
-      ! but netCDF variable names are case-sensitive and CAM initial files
-      ! carry the constituent's original spelling (e.g. CFC12 for cfc12).
-      ! When the name resolved above is not on the file, fall back to the
-      ! constituent diagnostic name, which keeps the original spelling.
-      ! Then try the all-uppercase spelling, as the physics-grid constituent read does.
+      ! Standard names are lowercased by CCPP while IC files are case-sensitive;
+      ! fall back to the diagnostic name, then the uppercase standard name.
       if (.not. dyn_field_exists(fh_ini, trim(const_ic_name(m_cnst)), required=.false.)) then
          diag_name = const_diag_name(advected_constituent_index(m_cnst))
-         ! Not every constituent has a diagnostic name, and a blank name is not a valid file query.
          if (len_trim(diag_name) == 0) then
             diag_name = to_upper(std_name)
          end if

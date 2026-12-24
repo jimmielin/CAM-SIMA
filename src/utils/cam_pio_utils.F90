@@ -461,10 +461,7 @@ CONTAINS
       character(len=*),  intent(out)   :: found_name
       type(var_desc_t),  intent(out)   :: varid
       logical,           intent(out)   :: found
-      ! When present, only accept a variable with a dimension (or leading
-      ! two dimensions, for structured lon/lat layouts) spanning this many
-      ! horizontal points:
-      integer, optional, intent(in)    :: horiz_dim_len
+      integer, optional, intent(in)    :: horiz_dim_len ! Required horizontal grid size
 
       ! Local variables
       integer                          :: ret     ! PIO return value
@@ -484,18 +481,13 @@ CONTAINS
          ret = PIO_inq_varid(ncid, trim(var_names(index)), varid)
          found = (ret == PIO_NOERR)
          if (found .and. present(horiz_dim_len)) then
-            ! The same file can carry another grid's copy of a quantity
-            ! (e.g. GLL dynamics columns in an SE initial file beside the
-            ! physics grid); such a variable must be treated as absent
-            ! rather than read onto the wrong grid.
+            ! Reject variables on a different grid (e.g. dynamics vs physics columns).
+            ! Any dimension may match (vertical can precede horizontal), or the
+            ! leading two dimensions' product for structured (lon, lat) grids.
             call cam_pio_var_info(ncid, varid, ndims, dimids, dimlens,        &
                  varname=var_names(index))
-            ! Check every dimension: the field reader accepts files that
-            ! store the vertical dimension ahead of the horizontal one.
-            ! A false match here is harmless, the reader still validates the layout.
             found = any(dimlens(1:ndims) == horiz_dim_len)
             if ((.not. found) .and. (ndims >= 2)) then
-               ! Structured (lon, lat) layout:
                found = (dimlens(1) * dimlens(2) == horiz_dim_len)
             end if
             if ((.not. found) .and. masterproc) then
